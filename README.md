@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MarketSaathi
 
-## Getting Started
+> **Now building: Autopilot**, an AI agent that runs a small business's marketing. Architecture, module ownership and rules: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-First, run the development server:
+## Phase 1 (built)
 
-```bash
+An all-in-one marketing guide for first-time sellers: onboarding → brand profile → brand kit →
+setup guides → 30-day content calendar → brand playbooks, with a credits system.
+
+## Run it
+
+```powershell
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. It runs in **mock AI mode** by default: free sample answers, no API key needed.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Switch on real AI (Claude)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Copy `.env.example` to `.env.local`
+2. Set `AI_MODE=live` and `ANTHROPIC_API_KEY=...` (Anthropic Console, prepaid credits)
+3. Restart `npm run dev`
 
-## Learn More
+Routine tasks use `claude-haiku-5-5`, strategy tasks use `claude-sonnet-5-5` (change in `.env.local`).
 
-To learn more about Next.js, take a look at the following resources:
+## How it's organised
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Where | What |
+|---|---|
+| `src/lib/ai/provider.ts` | Picks mock or live Claude |
+| `src/lib/ai/mock.ts` / `claude.ts` | The two AI providers (same output shapes, see `schemas.ts`) |
+| `src/lib/credits.ts` | Gatekeeper: reserve credits → run AI → refund on failure |
+| `src/lib/plans.ts` | Plan prices, monthly credits and cost per action |
+| `src/lib/db.ts` | JSON-file database in `data/db.json` (swap for Supabase later) |
+| `src/lib/festivals.ts` | Festival radar dates (`verify: true` = lunar date, confirm yearly) |
+| `src/app/actions.ts` | All server actions (onboarding, generate, test payments) |
+| `src/app/(app)/…` | Dashboard, Brand Kit, Guides, Calendar, Playbooks, Credits pages |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Before launch (not done yet)
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Real login (Supabase Auth) instead of the demo cookie
+- Supabase database instead of `data/db.json`
+- Razorpay checkout + webhook in place of the test-payment buttons
+- Limit free sign-ups per person (onboarding is free and calls the AI in live mode)
+- Live playbook research with web search + sources
