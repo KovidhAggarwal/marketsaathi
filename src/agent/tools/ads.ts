@@ -238,7 +238,7 @@ const boostBestPost: AgentTool<typeof boostInput> = {
     };
     const maxTotal = budget.dailyBudgetInr * budget.plannedDays;
     const ask = needsApproval(settings.mode, "ad");
-    const launched = ask ? null : await launch(getConnector(s, "metaAds"), ad, post, ctx.now);
+    const launched = ask ? null : await launch(getConnector(s, "metaAds", ctx.userId), ad, post, ctx.now);
 
     return ctx.update((st) => {
       if (st.publishing.ads.some((a) => a.status === "active" || a.status === "awaiting_approval")) {
@@ -347,7 +347,7 @@ const approveAd: ApprovalHandler = async (ctx, task) => {
   }
 
   const draft = { ...ad, dailyBudgetInr: budget.dailyBudgetInr, plannedDays: Math.min(ad.plannedDays ?? MAX_BOOST_DAYS, budget.plannedDays) };
-  const launched = await launch(getConnector(ctx.state, "metaAds"), draft, post, ctx.now);
+  const launched = await launch(getConnector(ctx.state, "metaAds", ctx.userId), draft, post, ctx.now);
   return ctx.update((s) => {
     const a = s.publishing.ads.find((x) => x.id === adId);
     if (!a || a.status !== "awaiting_approval") return { ok: false, summary: "That ad is no longer waiting." };
@@ -439,7 +439,7 @@ const optimizeAds: AgentTool<typeof optimizeInput> = {
     "Update spend and results of running ads, pause ads that waste money, finish ads whose run ended, and stop everything at the owner's daily/monthly caps.",
   input: optimizeInput,
   async run(ctx) {
-    const connector = getConnector(ctx.state, "metaAds");
+    const connector = getConnector(ctx.state, "metaAds", ctx.userId);
     const changes = await planOptimization(ctx, connector);
     if (changes.length === 0) return { ok: true, summary: "No running ads to update." };
     return ctx.update((s) => {

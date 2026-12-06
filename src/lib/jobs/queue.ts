@@ -19,6 +19,7 @@ export const JOB_TYPES = [
   "publish", // publish due posts + collect metrics (publish pool)
   "inbound", // webhook from Meta/WhatsApp/Google: a new message, comment or review arrived
   "owner_action", // an owner click in the app (run a tool / answer an approval), done by a worker
+  "refresh_tokens", // daily: refresh / health-check Meta and WhatsApp tokens (src/lib/meta/refresh.ts)
 ] as const;
 export type JobType = (typeof JOB_TYPES)[number];
 
@@ -34,6 +35,7 @@ export const JOB_POOL: Record<JobType, Pool> = {
   publish: "publish",
   inbound: "ai",
   owner_action: "ai", // media pool when it renders images/Reels (see src/agent/owner.ts)
+  refresh_tokens: "publish",
 };
 
 /** Owner-initiated work jumps the queue. */

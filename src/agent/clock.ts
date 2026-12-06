@@ -74,6 +74,15 @@ export async function clockTick(holder: string, now = new Date()): Promise<Clock
       RETURNING id`);
   }
 
+  // 4. Token care: one refresh_tokens job a day, from 03:00 (quiet hours).
+  if (minute >= 180) {
+    await rows(sql`
+      INSERT INTO jobs (type, pool, payload, priority, idempotency_key)
+      VALUES ('refresh_tokens', 'publish', '{}'::jsonb, ${PRIORITY.background}::smallint, ${"refresh:" + day})
+      ON CONFLICT (idempotency_key) DO NOTHING
+      RETURNING id`);
+  }
+
   await rows(sql`UPDATE leases SET state = ${JSON.stringify({ day, minute })}::jsonb WHERE name = 'clock' AND holder = ${holder} RETURNING name`);
   return { holder, day, fromMinute, minute, scouts: scouts.length, routines: routines.length, publishes: publishes.length };
 }

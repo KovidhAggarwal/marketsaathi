@@ -11,6 +11,8 @@ import { resolveTask, runTool } from "./context";
 import { scoutCity } from "./city-scout";
 import { fastForward, runAgentNow } from "./scheduler";
 import { watchOnce } from "./watchman";
+import { deliverPending } from "@/lib/meta/deliver";
+import { refreshDueTokens } from "@/lib/meta/refresh";
 
 // What each job type does. Handlers are thin: the real work lives in the modules they call.
 // A handler throws to fail (the queue retries with backoff), or returns { state: "skipped" }.
@@ -115,6 +117,8 @@ export const HANDLERS: Record<JobType, JobHandler> = {
       p.kind === "tool"
         ? await runTool(id, p.name as ToolName, p.input ?? {})
         : await resolveTask(id, p.taskId, p.decision, { choiceId: p.choiceId, ownerNote: p.ownerNote });
+    // An approved reply or offer goes out now (connected accounts only; no-op otherwise).
+    if (p.kind === "resolve") await deliverPending(id).catch((err) => console.error("[deliver]", err));
     return { result: r, aiCalls: 1 };
   },
 
@@ -128,6 +132,13 @@ export const HANDLERS: Record<JobType, JobHandler> = {
       s.crm.inboundQueue.push(msg);
     });
     const r = await runTool(id, TOOL.processInbox);
-    return { result: r, aiCalls: 1 };
+    // Hand the replies the agent was allowed to send to Meta / WhatsApp (connected accounts only).
+    const delivery = await deliverPending(id);
+    return { result: { inbox: r, delivery }, aiCalls: 1 };
+  },
+
+  /** Daily: keep Meta / WhatsApp tokens fresh; red connection + Live Feed note when one dies. */
+  async refresh_tokens() {
+    return { result: await refreshDueTokens() };
   },
 };

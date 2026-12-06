@@ -1,6 +1,6 @@
 // Tiny fetch wrapper shared by the real (non-simulated) adapters. Never used in mock mode.
 
-export const META_GRAPH_VERSION = process.env.META_GRAPH_VERSION ?? "v23.0";
+export const META_GRAPH_VERSION = process.env.META_GRAPH_VERSION ?? "v27.0";
 export const GRAPH = `https://graph.facebook.com/${META_GRAPH_VERSION}`;
 
 export class PlatformApiError extends Error {

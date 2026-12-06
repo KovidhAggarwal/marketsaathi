@@ -1,8 +1,8 @@
 import type { AutopilotState } from "@/lib/types/autopilot";
 import type { ConnectionKey } from "@/lib/types/publishing";
 import { GoogleBusinessProfile, googleBusinessCredentialsFromEnv } from "./google-business";
-import { MetaGraphPublisher, metaGraphCredentialsFromEnv } from "./meta-graph";
-import { MetaMarketingAds, metaAdsCredentialsFromEnv } from "./meta-marketing";
+import { MetaGraphPublisher } from "./meta-graph";
+import { MetaMarketingAds } from "./meta-marketing";
 import { SimulatedConnector } from "./simulated";
 import type {
   AdStatsRequest,
@@ -16,40 +16,52 @@ import type {
 export * from "./types";
 export { SimulatedConnector } from "./simulated";
 
-/** Real platforms behind one PlatformConnector. Only used once a connection is real (simulated:false). */
+/**
+ * Real platforms behind one PlatformConnector, for ONE business: every call unseals that business's
+ * tokens from the vault (src/lib/meta/credentials.ts). Only used once a connection is real (simulated:false).
+ */
 export class RealConnector implements PlatformConnector {
   readonly name = "Meta + Google";
   readonly simulated = false;
-  private graph = new MetaGraphPublisher(metaGraphCredentialsFromEnv());
-  private ads = new MetaMarketingAds(metaAdsCredentialsFromEnv());
   private gbp = new GoogleBusinessProfile(googleBusinessCredentialsFromEnv());
 
-  publishPost(req: PublishRequest) {
+  constructor(private businessId: string) {}
+
+  private async graph() {
+    const { graphCredentials } = await import("@/lib/meta/credentials");
+    return new MetaGraphPublisher(await graphCredentials(this.businessId));
+  }
+  private async ads() {
+    const { adsCredentials } = await import("@/lib/meta/credentials");
+    return new MetaMarketingAds(await adsCredentials(this.businessId));
+  }
+
+  async publishPost(req: PublishRequest) {
     if (req.channel === "google") return this.gbp.publishPost(req);
     if (req.channel === "whatsapp") throw new Error("WhatsApp posts go out as broadcasts (crm module).");
-    return this.graph.publishPost(req);
+    return (await this.graph()).publishPost(req);
   }
-  getMetrics(req: MetricsRequest) {
-    return this.graph.getMetrics(req);
+  async getMetrics(req: MetricsRequest) {
+    return (await this.graph()).getMetrics(req);
   }
-  createAd(req: CreateAdRequest) {
-    return this.ads.createAd(req);
+  async createAd(req: CreateAdRequest) {
+    return (await this.ads()).createAd(req);
   }
-  updateAd(req: UpdateAdRequest) {
-    return this.ads.updateAd(req);
+  async updateAd(req: UpdateAdRequest) {
+    return (await this.ads()).updateAd(req);
   }
-  getAdStats(req: AdStatsRequest) {
-    return this.ads.getAdStats(req);
+  async getAdStats(req: AdStatsRequest) {
+    return (await this.ads()).getAdStats(req);
   }
 }
 
 /**
- * Which connector to use for this customer. Everything is simulated until a connection is marked
- * real (simulated:false), which only happens after Meta/Google approve the app and OAuth is built.
+ * Which connector to use for this customer. Simulated (practice, ₹0) unless the connection was made
+ * through the real Meta login (META_MODE=live sets simulated:false).
  */
-export function getConnector(state: AutopilotState, key: ConnectionKey = "instagram"): PlatformConnector {
+export function getConnector(state: AutopilotState, key: ConnectionKey = "instagram", businessId?: string): PlatformConnector {
   const conn = state.publishing.connections.find((c) => c.key === key);
-  if (conn && conn.status === "connected" && !conn.simulated) return new RealConnector();
+  if (conn && conn.status === "connected" && !conn.simulated && businessId) return new RealConnector(businessId);
   return new SimulatedConnector();
 }
 

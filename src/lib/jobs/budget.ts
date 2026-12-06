@@ -28,6 +28,7 @@ export const JOB_COST_PAISE: Record<JobType, number> = {
   render_media: 0, // sharp/ffmpeg on our own CPU
   publish: 0, // API calls to Meta/Google are free
   inbound: 5, // one Haiku reply draft (~2k in / 300 out ≈ $0.0004)
+  refresh_tokens: 0, // Graph API token calls are free
   owner_action: 50, // one tool run (average); owners pay for clicks with credits
 };
 

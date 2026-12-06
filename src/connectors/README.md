@@ -6,15 +6,18 @@ All talk to Instagram, Facebook, WhatsApp, Google and Meta Ads goes through `Pla
 | File | What | Status |
 |---|---|---|
 | `simulated.ts` | `SimulatedConnector`: deterministic seeded numbers at Indian small-business scale. Post reach grows over ~3 days (fast first day, long tail); ad results follow India CPM ₹45–90 and CTR ~0.9–2.1%. | **Used today** (mock mode, ₹0) |
-| `meta-graph.ts` | Instagram + Facebook Page content publishing and insights | Skeleton, type-checked only |
+| `meta-graph.ts` | Instagram + Facebook Page publishing (photo, carousel, Reel, story) and insights | Live path type-checked; per-business tokens from the vault |
+| `meta-messaging.ts` | Replies on Messenger, IG Direct and comments | Live path type-checked |
 | `meta-marketing.ts` | Meta Marketing API: campaign → ad set → creative → ad (boost a post), pause, budget, insights | Skeleton, type-checked only |
 | `whatsapp-cloud.ts` | WhatsApp Cloud API: text replies and template broadcasts (for the crm module) | Skeleton, type-checked only |
 | `google-business.ts` | Google Business Profile local posts and review replies (for the seo module) | Skeleton, type-checked only |
-| `index.ts` | `getConnector(state)`: simulated unless a connection is real; `CONNECTIONS` catalog for the UI | |
+| `index.ts` | `getConnector(state, key, businessId)`: simulated unless the connection is real; `RealConnector(businessId)` unseals that business's tokens per call | |
 
-Real adapters throw `NotConnectedError` until credentials exist. `getConnector` only returns the real
-one when a `Connection` has `simulated: false`, which nothing sets yet: that needs real OAuth (Facebook
-Login / Google OAuth) and per-customer token storage, built after platform approval.
+**Connecting accounts** lives in `src/lib/meta/` (see docs/META-CONNECT.md): practice login (default,
+`META_MODE=mock`) or Facebook Login for Business + WhatsApp Embedded Signup (`META_MODE=live`), tokens
+sealed with AES-256-GCM in `platform_tokens`, webhook routing in `platform_links`, delivery of agent
+replies in `deliver.ts`, daily `refresh_tokens` job. A connection made through the real login has
+`simulated: false`, which switches `getConnector` to the real adapters for that business only.
 
 ## What each platform must approve first
 
@@ -30,4 +33,5 @@ Login / Google OAuth) and per-customer token storage, built after platform appro
 
 `META_PAGE_ACCESS_TOKEN`, `META_PAGE_ID`, `META_IG_USER_ID`, `META_ADS_ACCESS_TOKEN`, `META_AD_ACCOUNT_ID`,
 `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `GOOGLE_ACCESS_TOKEN`, `GBP_ACCOUNT_ID`, `GBP_LOCATION_ID`,
-`META_GRAPH_VERSION` (default `v23.0`). Production needs per-customer tokens stored encrypted, not env vars.
+`META_GRAPH_VERSION` (default `v27.0`). These are only a single-tenant fallback; real customers' tokens come
+from the vault (`src/lib/meta/credentials.ts`).

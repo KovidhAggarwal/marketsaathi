@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { GuideDone } from "./guide-done";
 
@@ -80,6 +81,19 @@ export default async function GuidesPage() {
         <p className="mt-1 text-muted">Step-by-step, in simple words. Tick each one off when you&apos;re done.</p>
         <p className="mt-2 text-xs text-muted">Menu names inside these apps change sometimes. If a button looks different, search for the words in the app&apos;s settings.</p>
       </header>
+      <Link href="/connections/coach" className="card flex items-center gap-4 border-brand/40 bg-brand-soft p-5">
+        <span className="text-3xl" aria-hidden>
+          💬
+        </span>
+        <span className="flex-1">
+          <span className="block font-semibold">Want your agent to post and reply for you? Use the setup coach.</span>
+          <span className="block text-sm text-muted">
+            It asks one question at a time (English or Hinglish), shows each screen, then connects Facebook, Instagram,
+            WhatsApp and ads and checks every step with Meta.
+          </span>
+        </span>
+        <span className="btn btn-primary">Start →</span>
+      </Link>
       {GUIDES.map((g) => (
         <section key={g.id} id={g.id} className="card scroll-mt-6 p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">

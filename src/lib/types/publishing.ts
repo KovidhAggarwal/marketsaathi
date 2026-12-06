@@ -53,10 +53,21 @@ export type PostNote = {
   open: boolean; // true = the post should not be auto-scheduled again yet
 };
 
+/** Setup coach progress (Connections page): what the owner told us they have or did. */
+export type CoachStepId = "fb_account" | "page" | "instagram" | "whatsapp_app" | "ads_payment" | "connect_meta" | "connect_whatsapp";
+export type CoachAnswer = "have" | "done" | "skip";
+export type SetupProgress = {
+  lang: "en" | "hi";
+  answers: Partial<Record<CoachStepId, CoachAnswer>>;
+  /** Owner wants the agent to run ads (makes the ad checks required). */
+  wantsAds?: boolean;
+};
+
 export type PublishingSlice = {
   connections: Connection[];
   ads: Ad[];
   postNotes?: PostNote[];
+  setup?: SetupProgress;
 };
 
 export function defaultPublishingSlice(): PublishingSlice {

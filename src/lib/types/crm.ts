@@ -32,6 +32,11 @@ export type Message = {
   intent?: Intent; // customer messages
   kind?: OutboundKind; // agent messages
   taskId?: string; // approval task holding this draft
+  // --- set by the Meta connect delivery step (src/lib/meta/deliver.ts) for connected accounts ---
+  deliveredAt?: string; // when Meta / WhatsApp accepted it (practice accounts: simulated)
+  deliveryId?: string; // platform message id ("sim_" = practice)
+  deliveredVia?: "free_text" | "template" | "comment_reply";
+  deliveryError?: string; // plain-language reason it could not be sent (e.g. outside the 24-hour window)
 };
 
 export type Order = {

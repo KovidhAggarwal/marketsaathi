@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PostKind } from "@/lib/types/core";
 
-const ICON: Record<PostKind, string> = { reel: "🎬", photo: "🖼️", carousel: "🗂️", gbp_update: "📍" };
+const ICON: Record<PostKind, string> = { reel: "🎬", photo: "🖼️", carousel: "🗂️", story: "⭕", gbp_update: "📍" };
 
 /**
  * Square/vertical preview of a post's first media file (served by the content module at

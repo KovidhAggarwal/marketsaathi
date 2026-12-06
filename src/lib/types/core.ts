@@ -87,7 +87,7 @@ export type Campaign = {
 };
 
 export type Channel = "instagram" | "facebook" | "google" | "whatsapp";
-export type PostKind = "photo" | "carousel" | "reel" | "gbp_update";
+export type PostKind = "photo" | "carousel" | "reel" | "story" | "gbp_update";
 export type PostStatus =
   | "draft"
   | "awaiting_approval"

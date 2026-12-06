@@ -263,4 +263,58 @@ CREATE TABLE workers (
 );
 `;
 
-export const MIGRATIONS: Migration[] = [{ id: "0001_init", sql: INIT }];
+// Meta connect: encrypted platform tokens, external id -> business routing for webhooks, OAuth
+// CSRF states, and the platform ids of inbound messages (so replies go back to the right person).
+const META_CONNECT = `
+CREATE TABLE platform_tokens (
+  business_id  text NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  platform     text NOT NULL,                     -- meta (Page + Instagram + ads) | whatsapp
+  token_kind   text NOT NULL,                     -- system_user | user | business
+  secret_enc   text NOT NULL,                     -- AES-256-GCM sealed JSON of all tokens (never plain)
+  scopes       text NOT NULL DEFAULT '',          -- comma-separated granted permissions
+  assets       jsonb NOT NULL DEFAULT '{}'::jsonb, -- non-secret ids/names: page, ig, ad account, waba, phone
+  simulated    boolean NOT NULL DEFAULT true,     -- practice login (META_MODE=mock)
+  status       text NOT NULL DEFAULT 'active',    -- active | expired | revoked | error
+  expires_at   timestamptz,                       -- null = does not expire (system-user / Page tokens)
+  refreshed_at timestamptz,
+  last_error   text,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  updated_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (business_id, platform)
+);
+CREATE INDEX platform_tokens_refresh_idx ON platform_tokens (expires_at) WHERE status = 'active';
+
+CREATE TABLE platform_links (
+  kind         text NOT NULL,                     -- fb_page | ig_user | waba | wa_phone | ad_account
+  external_id  text NOT NULL,
+  business_id  text NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (kind, external_id)
+);
+CREATE INDEX platform_links_business_idx ON platform_links (business_id);
+
+CREATE TABLE oauth_states (
+  state        text PRIMARY KEY,
+  business_id  text NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  kind         text NOT NULL,                     -- meta | whatsapp
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  expires_at   timestamptz NOT NULL
+);
+
+CREATE TABLE inbound_refs (
+  business_id  text NOT NULL REFERENCES businesses(id) ON DELETE CASCADE,
+  external_id  text NOT NULL,                     -- platform message / comment id (= InboundMessage.externalId)
+  channel      text NOT NULL,                     -- instagram_dm | instagram_comment | facebook | whatsapp
+  account_id   text NOT NULL,                     -- our side: page id, ig user id or phone number id
+  sender_id    text NOT NULL,                     -- their side: PSID, IGSID or WhatsApp number
+  comment_id   text,                              -- set for comments: replies go to this comment
+  received_at  timestamptz NOT NULL,
+  PRIMARY KEY (business_id, external_id)
+);
+CREATE INDEX inbound_refs_sender_idx ON inbound_refs (business_id, channel, sender_id, received_at DESC);
+`;
+
+export const MIGRATIONS: Migration[] = [
+  { id: "0001_init", sql: INIT },
+  { id: "0002_meta_connect", sql: META_CONNECT },
+];

@@ -18,6 +18,7 @@ export const BEST_SLOT: Record<PostKind, { hour: number; minute: number }> = {
   reel: { hour: 20, minute: 30 },
   photo: { hour: 19, minute: 30 },
   carousel: { hour: 19, minute: 0 },
+  story: { hour: 12, minute: 30 }, // lunch-break scroll; stories live 24 h
   gbp_update: { hour: 11, minute: 0 },
 };
 
@@ -28,7 +29,7 @@ const CHANNEL_LABEL: Record<Channel, string> = {
   whatsapp: "WhatsApp",
 };
 
-const KIND_LABEL: Record<PostKind, string> = { reel: "Reel", photo: "photo post", carousel: "carousel", gbp_update: "Google update" };
+const KIND_LABEL: Record<PostKind, string> = { reel: "Reel", photo: "photo post", carousel: "carousel", story: "story", gbp_update: "Google update" };
 
 export const postHref = (id: string) => `/publishing#post-${id}`;
 
@@ -238,7 +239,7 @@ const publishDuePosts: AgentTool<typeof publishInput> = {
     );
     if (due.length === 0) return { ok: true, summary: "No posts due yet." };
 
-    const connector = getConnector(ctx.state);
+    const connector = getConnector(ctx.state, "instagram", ctx.userId);
     // Slow work (network) first, outside update().
     const outcomes: { postId: string; ids: Partial<Record<Channel, string>>; error?: string }[] = [];
     for (const p of due) {
@@ -313,7 +314,7 @@ export function engagement(m?: Pick<PostStats, "likes" | "comments" | "saves" | 
 }
 
 async function fetchStats(ctx: AgentContext, p: Post): Promise<PostStats | null> {
-  const connector = getConnector(ctx.state);
+  const connector = getConnector(ctx.state, "instagram", ctx.userId);
   const total: PostStats = { reach: 0, likes: 0, comments: 0, saves: 0, shares: 0 };
   let any = false;
   for (const [channel, externalId] of Object.entries(p.externalIds ?? {}) as [Channel, string][]) {

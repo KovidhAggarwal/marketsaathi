@@ -328,3 +328,57 @@ export const workers = pgTable("workers", {
   seenAt: tz("seen_at").notNull().defaultNow(),
   jobsDone: integer("jobs_done").notNull().default(0),
 });
+
+// ============ Meta connect (migration 0002) ============
+export const platformTokens = pgTable(
+  "platform_tokens",
+  {
+    businessId: text("business_id").notNull(),
+    platform: text("platform").notNull(),
+    tokenKind: text("token_kind").notNull(),
+    secretEnc: text("secret_enc").notNull(),
+    scopes: text("scopes").notNull().default(""),
+    assets: jsonb("assets").notNull().default({}),
+    simulated: boolean("simulated").notNull().default(true),
+    status: text("status").notNull().default("active"),
+    expiresAt: tz("expires_at"),
+    refreshedAt: tz("refreshed_at"),
+    lastError: text("last_error"),
+    createdAt: tz("created_at").notNull().defaultNow(),
+    updatedAt: tz("updated_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.businessId, t.platform] })],
+);
+
+export const platformLinks = pgTable(
+  "platform_links",
+  {
+    kind: text("kind").notNull(),
+    externalId: text("external_id").notNull(),
+    businessId: text("business_id").notNull(),
+    createdAt: tz("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.kind, t.externalId] })],
+);
+
+export const oauthStates = pgTable("oauth_states", {
+  state: text("state").primaryKey(),
+  businessId: text("business_id").notNull(),
+  kind: text("kind").notNull(),
+  createdAt: tz("created_at").notNull().defaultNow(),
+  expiresAt: tz("expires_at").notNull(),
+});
+
+export const inboundRefs = pgTable(
+  "inbound_refs",
+  {
+    businessId: text("business_id").notNull(),
+    externalId: text("external_id").notNull(),
+    channel: text("channel").notNull(),
+    accountId: text("account_id").notNull(),
+    senderId: text("sender_id").notNull(),
+    commentId: text("comment_id"),
+    receivedAt: tz("received_at").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.businessId, t.externalId] })],
+);
