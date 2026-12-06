@@ -9,6 +9,12 @@ export type Insight = {
   relevance: "high" | "medium" | "low";
   suggestion?: string;
   url?: string;
+  /** Stable dedupe key, e.g. "festival:Christmas:2026-12-25". Re-research refreshes, never duplicates. */
+  key?: string;
+  /** true = made-up example signal (no real search/competitor feed connected yet). UI shows a badge. */
+  simulated?: boolean;
+  /** ISO time after which the insight is stale and gets dropped on the next research run. */
+  expiresAt?: string;
 };
 
 export type GoogleProfile = {
