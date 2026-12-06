@@ -9,6 +9,7 @@ import { getUser, normaliseCategory, transact, type PlanId } from "@/lib/db";
 import { localISODate, upcomingFestivals } from "@/lib/festivals";
 import { PLANS, TOP_UP } from "@/lib/plans";
 import { OnboardingInputSchema } from "@/lib/schemas";
+import { isCurrentPlaybook, PLAYBOOK_LIBRARY } from "@/lib/playbooks";
 import { clearUserCookie, currentUserId, setUserCookie } from "@/lib/session";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; error: string };
@@ -131,16 +132,16 @@ export async function researchPlaybook(category: string): Promise<ActionResult> 
   try {
     const id = await userIdOrThrow();
     const cached = await transact((db) => db.playbooks[key] ?? null);
-    if (cached) return { ok: true, message: "Loaded from the shared library: free." };
+    if (isCurrentPlaybook(cached)) return { ok: true, message: "Loaded from the shared library: free." };
 
     const ai = await getProvider();
     if (ai.mode === "mock") {
-      // Mock mode only has sample data for some categories; don't charge for the generic fallback.
+      // Mock mode uses the free curated library only; never charge, never save filler.
       const book = await ai.playbook(category);
       if (book.brands.length === 0) {
         return {
           ok: false,
-          error: `No sample playbook for "${category}" in mock mode. Try "spices", or switch on live AI to research any category.`,
+          error: `No curated stories for "${category}" yet. Pick one of: ${PLAYBOOK_LIBRARY.map((e) => e.label).join(", ")}. Switch on live AI to research any category with web search.`,
         };
       }
       await transact((db) => {
@@ -156,7 +157,7 @@ export async function researchPlaybook(category: string): Promise<ActionResult> 
       db.playbooks[key] = book;
     });
     revalidatePath("/", "layout");
-    return { ok: true };
+    return { ok: true, message: "Researched with live web search. Sources are linked under each brand." };
   } catch (err) {
     return fail(err);
   }
