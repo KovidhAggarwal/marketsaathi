@@ -10,6 +10,7 @@ const COST_LABELS: Record<keyof typeof COSTS, string> = {
   calendar: "30-day content calendar",
   playbookNewCategory: "Research a new category",
   playbookCached: "View an already-researched playbook",
+  coachMessage: "One Marketing Coach reply",
 };
 
 export default async function CreditsPage() {

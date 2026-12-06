@@ -8,6 +8,7 @@ import type {
   Playbook,
 } from "./schemas";
 import type { AutopilotState } from "./types/autopilot";
+import type { SchoolState } from "./school/store";
 
 // A tiny JSON-file database so the MVP runs with zero accounts and zero cost.
 // Swap this file for Supabase later; the rest of the app only uses these functions.
@@ -42,6 +43,8 @@ export type DB = {
   playbooks: Record<string, Playbook>;
   // Autopilot agent state per user id. Read/write via src/lib/store/autopilot.ts.
   autopilot?: Record<string, Partial<AutopilotState>>;
+  // Marketing School progress + coach chat per user id. Read/write via src/lib/school/store.ts.
+  school?: Record<string, Partial<SchoolState>>;
 };
 
 // MS_DB_PATH lets tests use a throwaway database file.

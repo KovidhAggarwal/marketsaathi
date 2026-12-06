@@ -26,6 +26,7 @@ const GROUPS = [
       { href: "/dashboard", label: "Brand Profile", icon: "🏠" },
       { href: "/brand-kit", label: "Brand Kit", icon: "🎨" },
       { href: "/playbook", label: "Brand Playbooks", icon: "📚" },
+      { href: "/school", label: "Marketing School", icon: "🎓" },
       { href: "/calendar", label: "Content Calendar", icon: "🗓️" },
       { href: "/guides", label: "Setup Guides", icon: "📱" },
       { href: "/credits", label: "Credits & Plan", icon: "🪙" },

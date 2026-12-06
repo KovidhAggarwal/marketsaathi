@@ -51,3 +51,47 @@ export async function askStructured<S extends z.ZodType>(opts: {
   }
   return response.parsed_output as z.infer<S>;
 }
+
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+
+/**
+ * A multi-turn structured Claude call (used by the Marketing Coach).
+ * Caching: `cachedContext` is a large, stable block (rules + lessons) marked with its own
+ * cache breakpoint right after SYSTEM_PROMPT; `ownerContext` changes per user and sits after it.
+ * The top-level automatic breakpoint also caches the conversation so far for the next turn.
+ */
+export async function askStructuredChat<S extends z.ZodType>(opts: {
+  schema: S;
+  cachedContext: string;
+  ownerContext: string;
+  messages: ChatTurn[];
+  model?: string;
+  maxTokens?: number;
+  effort?: "low" | "medium" | "high";
+}): Promise<z.infer<S>> {
+  const model = opts.model ?? HEAVY_MODEL;
+  const isSonnet55 = model === "claude-sonnet-5-5";
+  const response = await claude().beta.messages.parse({
+    model,
+    max_tokens: opts.maxTokens ?? 4000,
+    system: [
+      { type: "text", text: SYSTEM_PROMPT },
+      { type: "text", text: opts.cachedContext, cache_control: { type: "ephemeral" } },
+      { type: "text", text: opts.ownerContext },
+    ],
+    cache_control: { type: "ephemeral" },
+    output_config: { effort: opts.effort ?? "low", format: betaZodOutputFormat(opts.schema) },
+    ...(isSonnet55
+      ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
+      : {}),
+    messages: opts.messages,
+  });
+
+  if (response.stop_reason === "refusal") {
+    throw new Error("The AI declined this request.");
+  }
+  if (response.stop_reason === "max_tokens" || !response.parsed_output) {
+    throw new Error("The AI answer was cut off or malformed. Please try again.");
+  }
+  return response.parsed_output as z.infer<S>;
+}
