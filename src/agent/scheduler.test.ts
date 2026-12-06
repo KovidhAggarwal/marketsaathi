@@ -132,7 +132,11 @@ describe("approvals resolve flow", () => {
     const t = s.core.tasks.find((x) => x.id === task.id)!;
     expect(t).toMatchObject({ status: "chosen", choiceId: "box599", ownerNote: "Add free delivery" });
     expect(t.resolvedAt).toBeTruthy();
-    expect((await getFeed(user.id)).pendingCount).toBe(0);
+    // The answered task leaves the pending list. (The intel handler may queue a follow-up task,
+    // e.g. upload_media or fresh ideas, so only check this task is gone.)
+    const feed = await getFeed(user.id);
+    expect(s.core.tasks.filter((x) => x.status === "pending").some((x) => x.id === task.id)).toBe(false);
+    expect(feed.pendingCount).toBe(s.core.tasks.filter((x) => x.status === "pending").length);
 
     // Answering twice is refused.
     expect((await resolveTask(user.id, task.id, "rejected")).ok).toBe(false);

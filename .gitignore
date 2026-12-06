@@ -43,3 +43,6 @@ next-env.d.ts
 
 # local JSON database (user data)
 /data
+
+# Claude Code worktrees
+/.claude/worktrees
