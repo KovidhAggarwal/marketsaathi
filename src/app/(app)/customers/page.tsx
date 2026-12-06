@@ -6,6 +6,9 @@ import { ContactList, Pipeline, PIPELINE } from "@/components/crm/ContactList";
 import { ConversationView } from "@/components/crm/ConversationView";
 import { CrmForm } from "@/components/crm/CrmForm";
 import { DEFAULT_REVIEW_LINK } from "@/lib/crm/templates";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
 import type { Contact, ContactStage, Intent } from "@/lib/types/crm";
 import {
   askForReviews,
@@ -53,16 +56,26 @@ export default async function CustomersPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-3xl font-bold">💬 Customers</h1>
-        <p className="mt-1 text-muted">
-          Every DM and WhatsApp message in one place. The agent replies, spots hot leads and follows up for you.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Autopilot"
+        title="Customers"
+        description="Every DM and WhatsApp message in one place. The agent replies, spots hot leads and follows up for you."
+      />
 
       {waiting > 0 && (
-        <Link href="/approvals" className="card block border-brand bg-brand-soft p-4 text-sm">
-          ✋ <b>{waiting}</b> {waiting === 1 ? "message is" : "messages are"} waiting for your OK → open Approvals
+        <Link
+          href="/approvals"
+          className="flex items-center gap-3 rounded-2xl border border-accent/25 bg-accent-soft px-4 py-3 text-sm text-ink-2 transition-colors hover:border-accent/50"
+        >
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface text-accent shadow-xs">
+            <Icon name="hand" size={16} />
+          </span>
+          <span className="flex-1">
+            <b className="tabular text-foreground">{waiting}</b> {waiting === 1 ? "message is" : "messages are"} waiting for your OK
+          </span>
+          <span className="inline-flex items-center gap-1 font-semibold text-accent">
+            Open Approvals <Icon name="arrowRight" size={14} />
+          </span>
         </Link>
       )}
 
@@ -70,16 +83,16 @@ export default async function CustomersPage({
 
       <div className="flex flex-wrap gap-2">
         <ActionButton action={checkInbox} pendingText="Reading messages…">
-          📥 Check new messages
+          <Icon name="chat" size={16} /> Check new messages
         </ActionButton>
         <ActionButton action={sendFollowUps} variant="ghost" pendingText="Checking…">
-          🔁 Follow up
+          <Icon name="arrowUpRight" size={15} /> Follow up
         </ActionButton>
         <ActionButton action={broadcastOffer} variant="ghost" pendingText="Preparing…">
-          📣 WhatsApp offer to past customers
+          <Icon name="whatsapp" size={15} /> WhatsApp offer to past customers
         </ActionButton>
         <ActionButton action={askForReviews} variant="ghost" pendingText="Checking…">
-          ⭐ Ask for reviews
+          <Icon name="star" size={15} /> Ask for reviews
         </ActionButton>
       </div>
       {lastBroadcast && (
@@ -89,10 +102,9 @@ export default async function CustomersPage({
       )}
 
       {crm.contacts.length === 0 ? (
-        <div className="card p-10 text-center text-muted">
-          <p className="text-4xl">📭</p>
-          <p className="mt-3">No conversations yet. Tap “Check new messages” to see what customers are asking.</p>
-        </div>
+        <EmptyState icon="chat" title="No conversations yet">
+          Tap &ldquo;Check new messages&rdquo; to see what customers are asking.
+        </EmptyState>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
           <div className="order-2 md:order-1">
@@ -104,19 +116,24 @@ export default async function CustomersPage({
         </div>
       )}
 
-      <section className="card space-y-4 p-5">
+      <section className="card space-y-5 p-5 sm:p-6">
         <div>
-          <h2 className="text-lg font-semibold">🧠 What the agent knows</h2>
-          <p className="text-sm text-muted">
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-[-0.01em] text-foreground">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-brand-soft text-brand">
+              <Icon name="book" size={14} />
+            </span>
+            What the agent knows
+          </h2>
+          <p className="mt-1 text-sm leading-relaxed text-muted">
             Replies only use your business details, the running campaign and these answers. Anything else, the agent
             says &ldquo;we&apos;ll confirm&rdquo; and asks you.
           </p>
         </div>
         {crm.faqs.length > 0 && (
-          <ul className="space-y-1 text-sm">
+          <ul className="divide-y divide-line rounded-xl border border-line text-sm">
             {crm.faqs.map((f) => (
-              <li key={f.intent}>
-                <b>{FAQ_TOPICS.find((t) => t.intent === f.intent)?.label ?? f.intent}:</b> {f.answer}
+              <li key={f.intent} className="px-4 py-2.5 text-ink-2">
+                <b className="font-semibold text-foreground">{FAQ_TOPICS.find((t) => t.intent === f.intent)?.label ?? f.intent}:</b> {f.answer}
               </li>
             ))}
           </ul>
@@ -134,7 +151,7 @@ export default async function CustomersPage({
           </div>
         </CrmForm>
         <CrmForm action={saveReviewLinkAction} submitLabel="Save review link">
-          <label className="text-sm font-medium" htmlFor="review-link">
+          <label className="text-sm font-medium text-ink-2" htmlFor="review-link">
             Google review link
           </label>
           <input

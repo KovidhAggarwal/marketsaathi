@@ -45,6 +45,9 @@ Use as Tailwind colours: `bg-surface`, `text-muted`, `border-line`, `bg-brand-so
 | `danger` / `danger-soft` | `#c2312b` / `#fdecea` | Errors, failed |
 | `info` / `info-soft` | `#2f5fb3` / `#ebf1fb` | Neutral information |
 
+Tailwind `red-50…800` and `amber-700` are remapped to the danger / accent tokens in `@theme inline`, so
+older error text (`text-red-700`, `bg-red-100`) still matches the system. New code should use `danger`.
+
 Existing names (`brand`, `brand-soft`, `accent`, `muted`, `line`, `ok`, `surface`, `foreground`,
 `background`) are unchanged so every page and parallel branch keeps working. `border` in CSS is
 `--border`, exposed to Tailwind as `line`.
@@ -176,3 +179,7 @@ section that already explains itself; then use `card-quiet`).
 3. Swap emoji in buttons/labels for `<Icon>`.
 4. Empty boxes → `<EmptyState>`; number boxes → `<StatTile>`.
 5. Keep server actions, data and behaviour exactly as they are.
+
+**Pages not yet migrated (on purpose):** `/publishing`, `/connections`, `/playbook`, `/guides` and the
+Content Calendar header are rewritten by parallel branches; give them this pass after those merge, to
+avoid conflicts. They already inherit the tokens and the shared `publishing/bits.tsx` badges.

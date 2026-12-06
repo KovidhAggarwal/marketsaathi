@@ -7,6 +7,9 @@ import { FestivalRadar } from "@/components/intel/FestivalRadar";
 import { InsightCard } from "@/components/intel/InsightCard";
 import { CampaignHistory } from "@/components/intel/CampaignHistory";
 import { scanNow } from "./actions";
+import { PageHeader, SectionHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
 
 const RANK = { high: 0, medium: 1, low: 2 } as const;
 
@@ -25,36 +28,40 @@ export default async function InsightsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-bold">📰 Trends & Ideas</h1>
-          <p className="mt-1 text-muted">Festivals, trends and competitor moves your agent is watching for {user.chosenName || user.onboarding.businessName}.</p>
-          {lastScan && (
-            <p className="mt-1 text-xs text-muted">
-              Last checked {new Date(lastScan).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
-            </p>
-          )}
-        </div>
-        <ActionButton action={scanNow} pendingText="Looking…" variant="ghost">
-          🔍 Look for ideas now
-        </ActionButton>
-      </header>
+      <PageHeader
+        eyebrow="Autopilot"
+        title="Trends & Ideas"
+        description={
+          <>
+            Festivals, trends and competitor moves your agent is watching for {user.chosenName || user.onboarding.businessName}.
+            {lastScan && (
+              <span className="mt-1 block text-xs text-subtle">
+                Last checked {new Date(lastScan).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+              </span>
+            )}
+          </>
+        }
+        actions={
+          <ActionButton action={scanNow} pendingText="Looking…" variant="ghost">
+            <Icon name="search" size={15} /> Look for ideas now
+          </ActionButton>
+        }
+      />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <section>
-            <h2 className="font-semibold">💡 What the agent found</h2>
+            <SectionHeader title="What the agent found" className="mb-0" />
             {anySimulated && (
-              <p className="mt-2 rounded-lg bg-brand-soft px-3 py-2 text-xs text-muted">
+              <p className="mt-2 rounded-xl border border-dashed border-line-strong bg-surface-2/60 px-3 py-2 text-xs leading-relaxed text-muted">
                 Festival dates are real. Cards marked <b>Example data</b> are sample trend and competitor signals until live search
                 and competitor tracking are connected: don&apos;t quote them as facts.
               </p>
             )}
             {insights.length === 0 ? (
-              <div className="card mt-3 p-8 text-center text-muted">
-                <p className="text-4xl">🔍</p>
-                <p className="mt-2">Nothing yet. Tap &ldquo;Look for ideas now&rdquo; or wait for the agent&apos;s daily check.</p>
-              </div>
+              <EmptyState icon="search" title="Nothing yet" className="mt-3">
+                Tap &ldquo;Look for ideas now&rdquo; or wait for the agent&apos;s daily check.
+              </EmptyState>
             ) : (
               <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                 {insights.map((i) => (
