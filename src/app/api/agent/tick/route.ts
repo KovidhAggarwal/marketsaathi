@@ -1,36 +1,32 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { currentUserId } from "@/lib/session";
-import { getUser, readDB } from "@/lib/db";
-import { runAgentNow } from "@/agent/scheduler";
+import { userExists } from "@/lib/db";
+import { ownerRunNow } from "@/agent/owner";
+import { clockTick } from "@/agent/clock";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 /**
  * POST /api/agent/tick
- * - Normal: runs the agent once for the signed-in user (cookie).
- * - Cron: header `x-cron-secret: $AGENT_CRON_SECRET` + `?all=1` runs every user, one after another.
+ * - Normal: "Run now" for the signed-in owner. Queued as a run_now job; a worker runs it and we
+ *   wait for the result (the web app itself never runs the agent).
+ * - Cron: header `x-cron-secret: $AGENT_CRON_SECRET` + `?all=1` runs one scheduler clock tick
+ *   (enqueues due city scouts, daily routines and publishing). Use it where no worker holds the clock.
  */
 export async function POST(req: NextRequest) {
-  const secret = process.env.AGENT_CRON_SECRET;
-  const wantsAll = req.nextUrl.searchParams.get("all") === "1";
-
-  if (wantsAll) {
+  if (req.nextUrl.searchParams.get("all") === "1") {
+    const secret = process.env.AGENT_CRON_SECRET;
     if (!secret || req.headers.get("x-cron-secret") !== secret) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    const db = await readDB();
-    const results: Record<string, string> = {};
-    for (const id of Object.keys(db.users)) {
-      const out = await runAgentNow(id);
-      results[id] = out.ok ? out.report.summary : `${out.reason}: ${out.summary}`;
-    }
-    return NextResponse.json({ ok: true, users: Object.keys(results).length, results });
+    const report = await clockTick("cron");
+    return NextResponse.json({ ok: true, report: report ?? "another worker holds the clock" });
   }
 
-  const user = await getUser(await currentUserId());
-  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  const out = await runAgentNow(user.id);
+  const id = await currentUserId();
+  if (!(await userExists(id))) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const out = await ownerRunNow(id!);
   if (out.ok) return NextResponse.json({ ok: true, summary: out.report.summary, steps: out.report.steps });
   return NextResponse.json({ ok: false, reason: out.reason, summary: out.summary }, { status: out.reason === "busy" ? 409 : 200 });
 }

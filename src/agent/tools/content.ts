@@ -10,6 +10,7 @@ import { renderPostImage } from "@/lib/media/render";
 import { editReel } from "@/lib/media/reel";
 import { hasFfmpeg } from "@/lib/media/ffmpeg";
 import { ensureUserDir, mediaPath, newMediaFile } from "@/lib/media/storage";
+import { storage } from "@/lib/storage";
 import { findMedia, uploadsForTask } from "@/lib/media/library";
 
 // MODULE: content. Owned by the "content" session (see docs/ARCHITECTURE.md).
@@ -94,7 +95,10 @@ const createPostFromPhoto: AgentTool<typeof createPostInput> = {
     // Slow work first, outside update().
     await ensureUserDir(ctx.userId);
     const { id, fileName } = newMediaFile("jpg");
-    const img = await renderPostImage(mediaPath(ctx.userId, photo.fileName), mediaPath(ctx.userId, fileName), look, facts);
+    const store = storage();
+    const src = await store.fetchToLocal(ctx.userId, photo.fileName);
+    const img = await renderPostImage(src, mediaPath(ctx.userId, fileName), look, facts);
+    await store.commit(ctx.userId, fileName, "image/jpeg");
     const variant = ctx.state.content.media.filter((m) => m.kind === "image_out" && m.campaignId === campaign?.id).length;
     const cap = await writeCaption({
       mode: ctx.mode,
@@ -176,6 +180,8 @@ const editReelFromClips: AgentTool<typeof editReelInput> = {
     const facts = campaignFacts(ctx.user, campaign);
     await ensureUserDir(ctx.userId);
     const { id, fileName } = newMediaFile("mp4");
+    const store = storage();
+    for (const c of clips) await store.fetchToLocal(ctx.userId, c.fileName);
     const res = await editReel({
       clips: clips.map((c) => ({ file: mediaPath(ctx.userId, c.fileName), durationSec: c.durationSec })),
       output: mediaPath(ctx.userId, fileName),
@@ -194,6 +200,8 @@ const editReelFromClips: AgentTool<typeof editReelInput> = {
       );
       return { ok: false, summary: res.error };
     }
+
+    await store.commit(ctx.userId, fileName, "video/mp4");
 
     const cap = await writeCaption({
       mode: ctx.mode,

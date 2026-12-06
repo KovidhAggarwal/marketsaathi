@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/session";
-import { resolveTask } from "@/agent/context";
+// Owner clicks are queued as jobs and run by a worker (src/agent/owner.ts).
+import { ownerResolveTask as resolveTask } from "@/agent/owner";
 import type { ActionResult } from "@/app/actions";
 
 const Input = z.object({

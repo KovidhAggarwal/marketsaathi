@@ -28,11 +28,19 @@ const EventsSchema = z.object({
   ),
 });
 
-export async function liveLocalSearch(user: User, now: Date): Promise<InsightDraft[]> {
+/**
+ * scope "city": one search shared by every business in the city (the City Scout calls it once per
+ * city per day); "business": a search written for one business.
+ */
+export async function liveLocalSearch(user: User, now: Date, scope: "city" | "business" = "business"): Promise<InsightDraft[]> {
   const p = businessProfile(user);
   const today = localISODate(now);
   const until = localISODate(new Date(now.getTime() + WINDOW_DAYS * 86_400_000));
-  const question = `I run ${p.businessName}, a small ${p.category} business (${p.product}) in ${p.city}, India.
+  const who =
+    scope === "city"
+      ? `I help small shops and home businesses (food, spices, sweets, clothes, jewellery, beauty, gifts) in ${p.city}, India.`
+      : `I run ${p.businessName}, a small ${p.category} business (${p.product}) in ${p.city}, India.`;
+  const question = `${who}
 Today is ${today}. Search the web for things happening between ${today} and ${until} that could change what my customers buy or when they shop:
 local events, fairs, melas, exhibitions, college fests and big functions in or near ${p.city}; big cricket or sports matches Indians will watch; local holidays, bandhs, market closures or road closures; weather warnings; local news a shop owner should know.
 List each finding with its date and the source URL. Only include things you found in search results; say plainly if you found little.`;
@@ -67,8 +75,8 @@ List each finding with its date and the source URL. Only include things you foun
 
   const res = await askStructured({
     schema: EventsSchema,
-    prompt: `Turn these web search findings for ${p.businessName} (${p.category}, ${p.city}) into a list of events.
-Rules: only use what is in the findings; keep the real dates and source URLs; skip anything before ${today} or after ${until}; skip items with nothing to do with a small ${p.category} seller; the suggestion is one cheap, practical marketing action for this business. Simple English, Hinglish OK.
+    prompt: `Turn these web search findings for ${scope === "city" ? `small businesses in ${p.city}` : `${p.businessName} (${p.category}, ${p.city})`} into a list of events.
+Rules: only use what is in the findings; keep the real dates and source URLs; skip anything before ${today} or after ${until}; skip items with nothing to do with a small ${scope === "city" ? "local" : p.category} seller; the suggestion is one cheap, practical marketing action for ${scope === "city" ? "a small local seller" : "this business"}. Simple English, Hinglish OK.
 
 FINDINGS:
 ${findings}`,

@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { sql } from "drizzle-orm";
 import { currentUserId } from "@/lib/session";
-import { getUser } from "@/lib/db";
-import { watchOnce } from "@/agent/watchman";
-import { watchAllUsers } from "@/agent/watch-loop";
+import { rows, userExists } from "@/lib/db";
+import { ownerWatchNow } from "@/agent/owner";
 import { watchStatus as status } from "@/agent/watch-status";
 
 export const dynamic = "force-dynamic";
@@ -10,15 +10,15 @@ export const maxDuration = 300;
 
 /** GET: the Night Watchman's status and what's coming up, for the signed-in owner. */
 export async function GET() {
-  const user = await getUser(await currentUserId());
-  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  return NextResponse.json(await status(user.id));
+  const id = await currentUserId();
+  if (!(await userExists(id))) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  return NextResponse.json(await status(id!));
 }
 
 /**
- * POST: "Check now" for the signed-in owner.
- * POST ?all=1 with header x-cron-secret: $AGENT_CRON_SECRET: one watch tick for every business
- * (use this from a cron on serverless hosting, where the in-process loop can't stay alive).
+ * POST: "Check now" for the signed-in owner (queued as a wake_business job, result awaited).
+ * POST ?all=1 with header x-cron-secret: $AGENT_CRON_SECRET: queue a City Scout scan of every city
+ * now (each scan wakes only the businesses a new signal matters to).
  */
 export async function POST(req: NextRequest) {
   if (req.nextUrl.searchParams.get("all") === "1") {
@@ -26,11 +26,15 @@ export async function POST(req: NextRequest) {
     if (!secret || req.headers.get("x-cron-secret") !== secret) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
-    const results = await watchAllUsers();
-    return NextResponse.json({ ok: true, users: Object.keys(results).length, results });
+    const stamp = new Date().toISOString().slice(0, 16);
+    const queued = await rows(sql`
+      INSERT INTO jobs (type, pool, city_key, idempotency_key)
+      SELECT 'scout_city', 'ai', city_key, 'scout:' || city_key || ':manual:' || ${stamp} FROM cities WHERE businesses > 0
+      ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`);
+    return NextResponse.json({ ok: true, cities: queued.length });
   }
-  const user = await getUser(await currentUserId());
-  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
-  const res = await watchOnce(user.id, { manual: true });
-  return NextResponse.json({ ...res, status: await status(user.id) });
+  const id = await currentUserId();
+  if (!(await userExists(id))) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const res = await ownerWatchNow(id!);
+  return NextResponse.json({ ...res, status: await status(id!) });
 }

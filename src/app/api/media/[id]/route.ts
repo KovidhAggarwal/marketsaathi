@@ -1,9 +1,6 @@
-import { createReadStream, promises as fs } from "fs";
-import { Readable } from "stream";
 import { currentUserId } from "@/lib/session";
-import { getAutopilot } from "@/lib/store/autopilot";
-import { findMedia } from "@/lib/media/library";
-import { mediaPath } from "@/lib/media/storage";
+import { getMediaAsset } from "@/lib/store/queries";
+import { storage } from "@/lib/storage";
 import { mimeForFile } from "@/lib/media/limits";
 
 export const runtime = "nodejs";
@@ -21,14 +18,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (!userId) return new Response("Not signed in", { status: 401 });
   if (!ID.test(id)) return new Response("Not found", { status: 404 });
 
-  const asset = findMedia(await getAutopilot(userId), id);
+  // One indexed row, not the whole autopilot state: this route serves every image on every page.
+  const asset = await getMediaAsset(userId, id);
   if (!asset) return new Response("Not found", { status: 404 });
 
-  let file: string;
+  const store = storage();
   let size: number;
   try {
-    file = mediaPath(userId, asset.fileName);
-    size = (await fs.stat(file)).size;
+    size = await store.size(userId, asset.fileName);
   } catch {
     return new Response("Not found", { status: 404 });
   }
@@ -52,13 +49,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     if (start > end || start >= size) {
       return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
     }
-    const stream = Readable.toWeb(createReadStream(file, { start, end })) as ReadableStream;
+    const { stream } = await store.open(userId, asset.fileName, { start, end });
     return new Response(stream, {
       status: 206,
       headers: { ...headers, "Content-Range": `bytes ${start}-${end}/${size}`, "Content-Length": String(end - start + 1) },
     });
   }
 
-  const stream = Readable.toWeb(createReadStream(file)) as ReadableStream;
+  const { stream } = await store.open(userId, asset.fileName);
   return new Response(stream, { status: 200, headers: { ...headers, "Content-Length": String(size) } });
 }

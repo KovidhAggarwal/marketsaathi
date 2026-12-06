@@ -1,5 +1,4 @@
-import { getAutopilot, updateAutopilot as rawUpdate } from "@/lib/store/autopilot";
-import type { AutopilotState } from "@/lib/types/autopilot";
+import { getAutopilot, updateAutopilot } from "@/lib/store/autopilot";
 import { agentNow, logActivity } from "@/lib/store/core";
 import { getRuntime } from "./runtime";
 import type { AgentRuntime, RunReport } from "./runtime/types";
@@ -17,23 +16,6 @@ export function isAgentRunning(userId: string): boolean {
 }
 
 type Opts = { runtime?: AgentRuntime };
-
-/**
- * updateAutopilot with a short retry on Windows file-lock errors (EPERM/EBUSY/EACCES on the
- * db.json rename while another handle has it open). A failed transaction persists nothing,
- * so re-running fn is safe.
- */
-async function updateAutopilot<T>(userId: string, fn: (s: AutopilotState) => T): Promise<T> {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      return await rawUpdate(userId, fn);
-    } catch (err) {
-      const code = (err as NodeJS.ErrnoException)?.code;
-      if (attempt >= 4 || !code || !["EPERM", "EBUSY", "EACCES"].includes(code)) throw err;
-      await new Promise((r) => setTimeout(r, 60 * 2 ** attempt));
-    }
-  }
-}
 
 async function withGuard<T>(userId: string, fn: () => Promise<T>): Promise<T | null> {
   if (running.has(userId)) return null;

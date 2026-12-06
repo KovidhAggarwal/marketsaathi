@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/session";
 import { getAutopilot, updateAutopilot } from "@/lib/store/autopilot";
-import { runTool } from "@/agent/context";
+// Owner clicks are queued as jobs and run by a worker (src/agent/owner.ts).
+import { ownerRunTool as runTool } from "@/agent/owner";
 import { TOOL } from "@/agent/contract";
 import { logActivity } from "@/lib/store/core";
 import type { ActionResult } from "@/app/actions";

@@ -9,8 +9,9 @@ import type { InsightDraft } from "@/lib/intel/research";
 
 const TIMEOUT_MS = 5000;
 const CACHE_MS = 3 * 3_600_000;
-const g = globalThis as unknown as { __msWeather?: Map<string, { at: number; drafts: InsightDraft[] }> };
-const cache = (g.__msWeather ??= new Map());
+type Cached = { at: number; place: { name: string } | null; daily: NonNullable<Forecast["daily"]> | null };
+const g = globalThis as unknown as { __msWeatherForecast?: Map<string, Cached> };
+const cache = (g.__msWeatherForecast ??= new Map<string, Cached>());
 
 export function realWeatherEnabled() {
   return !process.env.VITEST && process.env.WATCH_REAL_WEATHER !== "0";
@@ -33,20 +34,27 @@ export async function realWeather(user: User, now: Date): Promise<InsightDraft[]
   const p = businessProfile(user);
   const city = p.city.trim();
   if (!city) return [];
-  const hit = cache.get(city.toLowerCase());
-  if (hit && Date.now() - hit.at < CACHE_MS) return hit.drafts;
-
-  const geo = await getJson<Geo>(
-    `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&countryCode=IN&language=en&format=json`,
-  );
-  const place = geo.results?.[0];
-  if (!place) return [];
-  const f = await getJson<Forecast>(
-    `https://api.open-meteo.com/v1/forecast?latitude=${place.latitude}&longitude=${place.longitude}` +
-      `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata&forecast_days=7`,
-  );
-  const d = f.daily;
-  if (!d) return [];
+  // The forecast is cached per city (shared by every business there); the advice differs by category.
+  let hit = cache.get(city.toLowerCase());
+  if (!hit || Date.now() - hit.at >= CACHE_MS) {
+    const geo = await getJson<Geo>(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&countryCode=IN&language=en&format=json`,
+    );
+    const found = geo.results?.[0];
+    let daily: Cached["daily"] = null;
+    if (found) {
+      const f = await getJson<Forecast>(
+        `https://api.open-meteo.com/v1/forecast?latitude=${found.latitude}&longitude=${found.longitude}` +
+          `&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=Asia%2FKolkata&forecast_days=7`,
+      );
+      daily = f.daily ?? null;
+    }
+    hit = { at: Date.now(), place: found ? { name: found.name } : null, daily };
+    cache.set(city.toLowerCase(), hit);
+  }
+  const place = hit.place;
+  const d = hit.daily;
+  if (!place || !d) return [];
 
   const food = p.kind === "food";
   const drafts: InsightDraft[] = [];
@@ -108,6 +116,5 @@ export async function realWeather(user: User, now: Date): Promise<InsightDraft[]
       expiresAt: expires,
     });
   }
-  cache.set(city.toLowerCase(), { at: Date.now(), drafts });
   return drafts;
 }

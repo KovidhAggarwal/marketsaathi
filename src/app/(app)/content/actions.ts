@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/app/actions";
-import { resolveTask, runTool } from "@/agent/context";
+// Owner clicks are queued as jobs and run by a worker (src/agent/owner.ts).
+import { ownerResolveTask as resolveTask, ownerRunTool as runTool } from "@/agent/owner";
 import { TOOL } from "@/agent/contract";
 import { currentUserId } from "@/lib/session";
 import { getUser } from "@/lib/db";

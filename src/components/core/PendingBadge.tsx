@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { currentUserId } from "@/lib/session";
-import { getAutopilot } from "@/lib/store/autopilot";
-import { pendingTasks } from "@/lib/store/core";
+import { countTasks } from "@/lib/store/queries";
 
 /**
  * Server component: "✋ 3 waiting for you" pill linking to /approvals. Renders nothing when 0.
@@ -11,7 +10,7 @@ import { pendingTasks } from "@/lib/store/core";
 export async function PendingBadge({ userId, compact = false }: { userId?: string; compact?: boolean }) {
   const id = userId ?? (await currentUserId());
   if (!id) return null;
-  const count = pendingTasks(await getAutopilot(id)).length;
+  const count = await countTasks(id, "pending");
   if (count === 0) return null;
   return (
     <Link
