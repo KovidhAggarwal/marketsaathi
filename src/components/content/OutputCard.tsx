@@ -1,13 +1,14 @@
 import { mediaUrl, type MediaAsset } from "@/lib/types/content";
 import type { Post } from "@/lib/types/core";
+import { Icon } from "@/components/ui/Icon";
 
 const STATUS: Record<Post["status"], { label: string; cls: string }> = {
-  draft: { label: "Draft", cls: "bg-black/5 text-muted" },
-  awaiting_approval: { label: "Waiting for your OK", cls: "bg-accent/15 text-foreground" },
-  scheduled: { label: "Scheduled", cls: "bg-brand-soft text-brand" },
-  published: { label: "Posted ✓", cls: "bg-ok/10 text-ok" },
-  rejected: { label: "Not used", cls: "bg-black/5 text-muted" },
-  failed: { label: "Failed", cls: "bg-red-50 text-red-700" },
+  draft: { label: "Draft", cls: "badge" },
+  awaiting_approval: { label: "Waiting for your OK", cls: "badge badge-warn" },
+  scheduled: { label: "Scheduled", cls: "badge badge-brand" },
+  published: { label: "Posted", cls: "badge badge-ok" },
+  rejected: { label: "Not used", cls: "badge badge-outline" },
+  failed: { label: "Failed", cls: "badge badge-danger" },
 };
 
 /** Preview of a post image or Reel the agent made, with caption and status. */
@@ -16,8 +17,8 @@ export function OutputCard({ asset, post }: { asset: MediaAsset; post?: Post }) 
   const status = post ? STATUS[post.status] : undefined;
   const isReel = asset.kind === "reel_out";
   return (
-    <article className="card flex flex-col overflow-hidden">
-      <div className={`bg-black ${isReel ? "aspect-[9/16]" : "aspect-[4/5]"}`}>
+    <article className="card card-hover flex flex-col overflow-hidden">
+      <div className={`relative bg-foreground ${isReel ? "aspect-[9/16]" : "aspect-[4/5]"}`}>
         {isReel ? (
           <video src={src} controls playsInline preload="metadata" className="h-full w-full object-contain" />
         ) : (
@@ -25,20 +26,21 @@ export function OutputCard({ asset, post }: { asset: MediaAsset; post?: Post }) 
           <img src={src} alt="Post made from your photo" className="h-full w-full object-cover" loading="lazy" />
         )}
       </div>
-      <div className="flex flex-1 flex-col p-3">
-        <div className="flex items-center justify-between text-xs">
-          <span className="font-semibold text-muted">
-            {isReel ? `🎬 Reel · ${Math.round(asset.durationSec ?? 0)}s` : "📷 Post"}
+      <div className="flex flex-1 flex-col p-4">
+        <div className="flex items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-muted">
+            <Icon name={isReel ? "video" : "image"} size={14} />
+            {isReel ? `Reel · ${Math.round(asset.durationSec ?? 0)}s` : "Post"}
           </span>
-          {status && <span className={`rounded-full px-2 py-0.5 font-medium ${status.cls}`}>{status.label}</span>}
+          {status && <span className={status.cls}>{status.label}</span>}
         </div>
         {post && (
           <>
-            <p className="mt-2 line-clamp-4 flex-1 whitespace-pre-line text-sm">{post.caption}</p>
+            <p className="mt-2.5 line-clamp-4 flex-1 whitespace-pre-line text-sm leading-relaxed text-ink-2">{post.caption}</p>
             <p className="mt-2 line-clamp-2 text-xs text-brand">{post.hashtags.join(" ")}</p>
             {post.scheduledFor && (
-              <p className="mt-2 text-xs text-muted">
-                ⏰{" "}
+              <p className="mt-2 inline-flex items-center gap-1 text-xs text-muted">
+                <Icon name="clock" size={13} />
                 {new Date(post.scheduledFor).toLocaleString("en-IN", {
                   weekday: "short",
                   day: "numeric",
@@ -50,8 +52,8 @@ export function OutputCard({ asset, post }: { asset: MediaAsset; post?: Post }) 
             )}
           </>
         )}
-        <a href={`${src}?download`} className="mt-3 text-xs font-semibold text-brand">
-          Download ↓
+        <a href={`${src}?download`} className="btn btn-ghost btn-sm mt-4 self-start">
+          <Icon name="upload" size={14} className="rotate-180" /> Download
         </a>
       </div>
     </article>

@@ -58,7 +58,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <div className="min-h-screen md:flex">
       <SidebarFrame
         top={
-          <Link href="/autopilot" aria-label="MarketSaathi home">
+          <Link href="/dashboard" aria-label="MarketSaathi home">
             <Wordmark />
           </Link>
         }
@@ -74,7 +74,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
       {/* Phone top bar */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-background/85 px-4 py-3 backdrop-blur-xl md:hidden">
-        <Link href="/autopilot" aria-label="MarketSaathi home">
+        <Link href="/dashboard" aria-label="MarketSaathi home">
           <Wordmark size={26} />
         </Link>
         <Link

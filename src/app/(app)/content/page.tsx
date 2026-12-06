@@ -7,6 +7,9 @@ import { UploadWidget } from "@/components/content/UploadWidget";
 import { MediaTile } from "@/components/content/MediaTile";
 import { OutputCard } from "@/components/content/OutputCard";
 import { finishUploading, requestShotList, skipUploading } from "./actions";
+import { Icon } from "@/components/ui/Icon";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { PageHeader, SectionHeader } from "@/components/ui/PageHeader";
 
 export const dynamic = "force-dynamic";
 
@@ -22,12 +25,11 @@ export default async function ContentPage() {
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="font-display text-3xl font-bold">📸 Content Studio</h1>
-        <p className="mt-1 text-muted">
-          You shoot real photos and clips on your phone. I turn them into branded posts and Reels.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Autopilot"
+        title="Content Studio"
+        description="You shoot real photos and clips on your phone. I turn them into branded posts and Reels."
+      />
 
       {/* 1. What the agent is asking for */}
       {tasks.map((task) => {
@@ -35,23 +37,29 @@ export default async function ContentPage() {
         const wantPhotos = task.payload.shots.filter((s) => s.kind === "photo").length;
         const wantClips = task.payload.shots.length - wantPhotos;
         return (
-          <section key={task.id} className="card border-2 border-brand/40 p-4 md:p-6">
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand">I need your help</p>
-            <h2 className="mt-1 text-xl font-bold">{task.title}</h2>
-            {campaignName(task.payload.campaignId) && (
-              <p className="text-sm text-muted">Campaign: {campaignName(task.payload.campaignId)}</p>
-            )}
-            <p className="mt-2 text-sm">{task.description}</p>
+          <section key={task.id} className="card overflow-hidden ring-1 ring-brand/20">
+            <div className="p-5 md:p-7">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="badge badge-brand">
+                <Icon name="camera" size={12} /> I need your help
+              </span>
+              {campaignName(task.payload.campaignId) && (
+                <span className="badge">Campaign: {campaignName(task.payload.campaignId)}</span>
+              )}
+            </div>
+            <h2 className="mt-3 font-display text-[1.4rem] font-semibold leading-tight text-foreground">{task.title}</h2>
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{task.description}</p>
 
-            <ol className="mt-4 grid gap-2 md:grid-cols-2">
+            <p className="eyebrow mt-6">Shot list</p>
+            <ol className="mt-2 grid gap-2 md:grid-cols-2">
               {task.payload.shots.map((shot, i) => (
-                <li key={shot.id} className="flex gap-3 rounded-xl bg-background p-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-bold text-brand">
+                <li key={shot.id} className="flex gap-3 rounded-xl border border-line bg-surface-2/40 p-3">
+                  <span className="tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold text-foreground ring-1 ring-line">
                     {i + 1}
                   </span>
                   <span className="text-sm">
-                    <span className="font-semibold">
-                      {shot.kind === "clip" ? "🎬" : "📷"} {shot.label}
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                      <Icon name={shot.kind === "clip" ? "video" : "image"} size={14} className="text-muted" /> {shot.label}
                     </span>
                     {shot.seconds && <span className="ml-1 text-xs text-muted">({shot.seconds}, vertical)</span>}
                     {shot.tip && <span className="mt-0.5 block text-xs text-muted">{shot.tip}</span>}
@@ -60,27 +68,35 @@ export default async function ContentPage() {
               ))}
             </ol>
 
-            <div className="mt-5 grid gap-4 md:grid-cols-2">
+            <div className="mt-6 grid gap-5 md:grid-cols-2">
               <UploadWidget taskId={task.id} />
               <div>
-                <p className="text-sm font-semibold">
+                <p className="tabular text-sm font-semibold text-foreground">
                   Got {got.photos.length}/{wantPhotos} photos · {got.clips.length}/{wantClips} clips
                 </p>
+                <div className="progress mt-2">
+                  <span
+                    style={{
+                      width: `${Math.min(100, Math.round(((got.photos.length + got.clips.length) / Math.max(1, task.payload.shots.length)) * 100))}%`,
+                    }}
+                  />
+                </div>
                 {got.photos.length + got.clips.length > 0 ? (
-                  <div className="mt-2 grid grid-cols-4 gap-2">
+                  <div className="mt-3 grid grid-cols-4 gap-2">
                     {[...got.photos, ...got.clips].map((m) => (
                       <MediaTile key={m.id} asset={m} />
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-sm text-muted">Nothing yet. Even 2–3 photos are enough to start.</p>
+                  <p className="mt-3 text-sm text-muted">Nothing yet. Even 2–3 photos are enough to start.</p>
                 )}
               </div>
             </div>
 
-            <div className="mt-5 flex flex-wrap items-start gap-3 border-t border-line pt-4">
+            </div>
+            <div className="flex flex-wrap items-start gap-3 border-t border-line bg-surface-2/50 px-5 py-4 md:px-7">
               <ActionButton action={finishUploading.bind(null, task.id)} pendingText="Making your posts… (up to a minute)">
-                ✅ Done uploading, make my posts
+                <Icon name="sparkle" size={16} /> Done uploading, make my posts
               </ActionButton>
               <ActionButton action={skipUploading.bind(null, task.id)} variant="ghost" pendingText="Skipping…">
                 Skip this time
@@ -91,32 +107,38 @@ export default async function ContentPage() {
       })}
 
       {tasks.length === 0 && (
-        <section className="card p-4 md:p-6">
-          {campaign ? (
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        campaign ? (
+          <section className="card flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+            <div className="flex gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                <Icon name="megaphone" size={18} />
+              </span>
               <div>
-                <h2 className="font-bold">Campaign running: {campaign.name}</h2>
-                <p className="text-sm text-muted">Have fresh photos or clips? I&apos;ll send you a shot list.</p>
+                <p className="eyebrow">Campaign running</p>
+                <h2 className="mt-0.5 font-semibold text-foreground">{campaign.name}</h2>
+                <p className="mt-0.5 text-sm text-muted">Have fresh photos or clips? I&apos;ll send you a shot list.</p>
               </div>
-              <ActionButton action={requestShotList.bind(null, campaign.id)} variant="ghost" pendingText="Preparing…">
-                📋 Send me a shot list
-              </ActionButton>
             </div>
-          ) : (
-            <p className="text-sm text-muted">
-              No photo requests right now. When a campaign starts, I&apos;ll ask you for a few photos and short clips here.
-            </p>
-          )}
-        </section>
+            <ActionButton action={requestShotList.bind(null, campaign.id)} variant="ghost" pendingText="Preparing…">
+              <Icon name="list" size={15} /> Send me a shot list
+            </ActionButton>
+          </section>
+        ) : (
+          <EmptyState icon="camera" title="No photo requests right now">
+            When a campaign starts, I&apos;ll ask you for a few photos and short clips here.
+          </EmptyState>
+        )
       )}
 
       {/* 2. What the agent made */}
       <section>
-        <h2 className="text-xl font-bold">Posts &amp; Reels I made</h2>
+        <SectionHeader title="Posts &amp; Reels I made" actions={made.length > 0 && <span className="tabular text-muted">{made.length}</span>} />
         {made.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">Nothing yet. Upload photos above and tap &ldquo;Done uploading&rdquo;.</p>
+          <div className="card-quiet px-5 py-6 text-sm text-muted">
+            Nothing yet. Upload photos and tap &ldquo;Done uploading&rdquo;. Your branded posts appear here.
+          </div>
         ) : (
-          <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {made.map((m) => (
               <OutputCard key={m.id} asset={m} post={m.postId ? posts.get(m.postId) : undefined} />
             ))}
@@ -126,14 +148,11 @@ export default async function ContentPage() {
 
       {/* 3. Everything the owner sent */}
       <section>
-        <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold">Your photos &amp; clips</h2>
-          <span className="text-sm text-muted">{library.length} files</span>
-        </div>
+        <SectionHeader title="Your photos &amp; clips" actions={<span className="tabular text-muted">{library.length} files</span>} />
         {library.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">Your uploads will appear here.</p>
+          <p className="text-sm text-muted">Your uploads will appear here.</p>
         ) : (
-          <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6">
             {library.map((m) => (
               <MediaTile key={m.id} asset={m} />
             ))}

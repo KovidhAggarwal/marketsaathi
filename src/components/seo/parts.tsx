@@ -20,12 +20,13 @@ export function SimBadge() {
 
 export function Stat({ label, value, sub, icon }: { label: string; value: string; sub?: string; icon?: string }) {
   return (
-    <div className="card p-4">
-      <p className="text-xs text-muted">
-        {icon} {label}
+    <div className="card p-4 sm:p-5">
+      <p className="flex items-center gap-1.5 text-[13px] font-medium text-muted">
+        {icon && <span aria-hidden="true" className="text-sm grayscale-[0.2]">{icon}</span>}
+        {label}
       </p>
-      <p className="mt-1 font-display text-2xl font-bold">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
+      <p className="tabular mt-2.5 font-display text-[1.75rem] font-semibold leading-none tracking-[-0.025em] text-foreground">{value}</p>
+      {sub && <p className="mt-2 text-xs leading-relaxed text-muted">{sub}</p>}
     </div>
   );
 }
@@ -33,22 +34,22 @@ export function Stat({ label, value, sub, icon }: { label: string; value: string
 /** Horizontal CSS bar, value relative to max. */
 export function Bar({ value, max, tone = "brand", label, right }: { value: number; max: number; tone?: "brand" | "ok" | "accent" | "red"; label?: ReactNode; right?: ReactNode }) {
   const pct = max > 0 ? Math.min(100, Math.round((value / max) * 100)) : 0;
-  const color = { brand: "bg-brand", ok: "bg-ok", accent: "bg-accent", red: "bg-red-600" }[tone];
+  const color = { brand: "bg-brand", ok: "bg-ok", accent: "bg-accent", red: "bg-danger" }[tone];
   return (
     <div>
       {(label || right) && (
-        <div className="mb-1 flex justify-between gap-2 text-sm">
-          <span>{label}</span>
-          <span className="text-muted">{right}</span>
+        <div className="mb-1.5 flex justify-between gap-3 text-sm">
+          <span className="min-w-0 text-ink-2">{label}</span>
+          <span className="tabular shrink-0 text-muted">{right}</span>
         </div>
       )}
-      <div className="h-3 overflow-hidden rounded-full bg-brand-soft">
-        <div className={`h-full rounded-full ${color}`} style={{ width: `${pct}%` }} />
+      <div className="h-2 overflow-hidden rounded-full bg-surface-2">
+        <div className={`h-full rounded-full ${color} transition-[width] duration-500`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
 }
 
 export function SectionTitle({ children }: { children: ReactNode }) {
-  return <h2 className="font-display text-xl font-bold">{children}</h2>;
+  return <h2 className="text-base font-semibold tracking-[-0.01em] text-foreground">{children}</h2>;
 }

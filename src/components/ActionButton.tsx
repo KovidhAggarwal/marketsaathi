@@ -40,15 +40,22 @@ export function ActionButton({
           })
         }
       >
+        {pending && (
+          <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent opacity-80" />
+        )}
         {pending ? pendingText : children}
         {!pending && cost !== undefined && (
-          <span className="rounded-md bg-black/15 px-1.5 py-0.5 text-xs">
-            {cost === 0 ? "free" : `🪙 ${cost}`}
+          <span
+            className={`tabular rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+              variant === "primary" ? "bg-white/20" : "bg-surface-2 text-muted"
+            }`}
+          >
+            {cost === 0 ? "free" : `${cost} credits`}
           </span>
         )}
       </button>
       {msg && (
-        <p className={`mt-2 text-sm ${msg.ok ? "text-ok" : "text-red-700"}`}>{msg.text}</p>
+        <p className={`mt-2 text-sm ${msg.ok ? "text-ok" : "text-danger"}`}>{msg.text}</p>
       )}
     </div>
   );
