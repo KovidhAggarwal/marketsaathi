@@ -1,0 +1,232 @@
+{
+  "at": "2026-12-06T03:35:04.344Z",
+  "node": "v22.17.0",
+  "driver": "pglite (single process, WASM)",
+  "businesses": 100000,
+  "cities": 50,
+  "seed": {
+    "ms": 21738.8,
+    "dbMB": 91.8,
+    "biggestCity": {
+      "city_key": "mumbai",
+      "n": 14142
+    },
+    "smallestCity": {
+      "city_key": "bhubaneswar",
+      "n": 1005
+    }
+  },
+  "seedFull": {
+    "businesses": 150,
+    "ms": 13188.5
+  },
+  "clockTickScouts": {
+    "ms": 41.2,
+    "holder": "loadtest",
+    "day": "2026-12-06",
+    "fromMinute": 0,
+    "minute": 359,
+    "scouts": 50,
+    "routines": 0,
+    "publishes": 0
+  },
+  "scout": {
+    "cities": 50,
+    "ms": 1569.6,
+    "msPerCity": 31,
+    "citySignals": 1250,
+    "wakeJobsFannedOut": 0
+  },
+  "fanOutWorstCase": {
+    "ms": 8087.6,
+    "wakeJobsQueued": 100150
+  },
+  "rescanSameDay": {
+    "ms": 28.5,
+    "newKeys": 0,
+    "woke": 0
+  },
+  "wake": {
+    "jobs": 3000,
+    "ms": 227151.8,
+    "msPerJob": 75.7,
+    "jobsPerMin": 792
+  },
+  "clockTickRoutines": {
+    "ms": 7873.3,
+    "routinesEnqueued": 100150
+  },
+  "dailyRoutine": {
+    "jobs": 150,
+    "ms": 153399.6,
+    "msPerJob": 1023,
+    "jobsPerMin": 59,
+    "failed": 0
+  },
+  "queueNoop": {
+    "jobs": 20000,
+    "ms": 1233064.8,
+    "jobsPerMin": 973
+  },
+  "plans": {
+    "feed": "Limit  (cost=6.14..249.84 rows=60 width=48)\n  ->  Incremental Sort  (cost=6.14..351.38 rows=85 width=48)\n        Sort Key: activity.ord, activity.at DESC\n        Presorted Key: activity.ord\n        ->  Merge Append  (cost=1.10..348.11 rows=85 width=48)\n              Sort Key: activity.ord\n              ->  Index Scan using activity_202611_business_id_ord_idx on activity_202611 activity_1  (cost=0.15..12.18 rows=2 width=48)\n                    Index Cond: (business_id = '827d24ab-c378-49c3-869d-d7fe1cda7086'::text)\n              ->  Index Scan using activity_202612_business_id_ord_idx on activity_202612 activity_2  (cost=0.29..285.60 rows=75 width=48)\n                    Index Cond: (business_id = '827d24ab-c378-49c3-869d-d7fe1cda7086'::text)\n              ->  Index Scan using activity_202701_business_id_ord_idx on activity_202701 activity_3  (cost=0.15..12.18 rows=2 width=48)\n                    Index Cond: (business_id = '827d24ab-c378-49c3-869d-d7fe1cda7086'::text)\n              ->  Index Scan using activity_202702_business_id_ord_idx on activity_202702 activity_4  (cost=0.15..12.18 rows=2 width=48)\n                    Index Cond: (business_id = '827d24ab-c378-49c3-869d-d7fe1cda7086'::text)\n              ->  Index Scan using activity_202703_business_id_ord_idx on activity_202703 activity_5  (cost=0.15..12.18 rows=2 width=48)\n                    Index Cond: (business_id = '827d24ab-c378-49c3-869d-d7fe1cda7086'::text)\n              ->  Index Scan using activity_default_business_id_ord_idx on activity_default activity_6  (cost=0.15..12.18 rows=2 width=48)\n                    Index Cond: (business_id = '827d24ab-c378-49c3-869d-d7fe1cda7086'::text)",
+    "pending": "Aggregate  (cost=8.30..8.31 rows=1 width=8)\n  ->  Index Only Scan using tasks_pending_idx on tasks  (cost=0.28..8.29 rows=1 width=0)\n        Index Cond: (business_id = '827d24ab-c378-49c3-869d-d7fe1cda7086'::text)",
+    "claim": "Limit  (cost=0.29..16.50 rows=1 width=24)\n  ->  LockRows  (cost=0.29..16.50 rows=1 width=24)\n        ->  Index Scan using jobs_claim_idx on jobs j  (cost=0.29..16.49 rows=1 width=24)\n              Index Cond: ((pool = 'ai'::text) AND (run_at <= now()))\n              Filter: ((state = 'queued'::text) AND ((business_id IS NULL) OR (NOT EXISTS(SubPlan exists_1))))\n              SubPlan exists_1\n                ->  Index Only Scan using jobs_one_running_per_business on jobs r  (cost=0.14..8.16 rows=1 width=0)\n                      Index Cond: (business_id = j.business_id)",
+    "fanOut": "Index Scan using businesses_city_kind_idx on businesses b  (cost=0.29..12.60 rows=1 width=32)\n  Index Cond: ((city_key = 'mumbai'::text) AND (category_kind = ANY ('{food,fashion}'::text[])))"
+  },
+  "size": {
+    "dbMB": 228,
+    "tables": [
+      {
+        "table": "jobs",
+        "MB": 83.4,
+        "rows": 242985
+      },
+      {
+        "table": "businesses",
+        "MB": 58,
+        "rows": 100150
+      },
+      {
+        "table": "insights",
+        "MB": 38.4,
+        "rows": 40950
+      },
+      {
+        "table": "autopilot_settings",
+        "MB": 15.4,
+        "rows": 100150
+      },
+      {
+        "table": "orgs",
+        "MB": 11.6,
+        "rows": 100150
+      },
+      {
+        "table": "activity_202612",
+        "MB": 5.6,
+        "rows": 8050
+      },
+      {
+        "table": "contacts",
+        "MB": 2,
+        "rows": 1500
+      },
+      {
+        "table": "tasks",
+        "MB": 1.5,
+        "rows": 750
+      },
+      {
+        "table": "messages",
+        "MB": 1.1,
+        "rows": 1200
+      },
+      {
+        "table": "city_signals",
+        "MB": 0.9,
+        "rows": 1250
+      },
+      {
+        "table": "google_profiles",
+        "MB": 0.4,
+        "rows": 150
+      },
+      {
+        "table": "reports",
+        "MB": 0.4,
+        "rows": 150
+      },
+      {
+        "table": "city_signal_keys",
+        "MB": 0.3,
+        "rows": 1250
+      },
+      {
+        "table": "memberships",
+        "MB": 0.1,
+        "rows": 150
+      },
+      {
+        "table": "usage_monthly",
+        "MB": 0.1,
+        "rows": 150
+      }
+    ],
+    "fullBusinessDataKB_afterOneDay": 38.7
+  },
+  "aiCostPerBusinessPerMonth": {
+    "assumptions": {
+      "dailyRoutine": 140,
+      "inboundReplies": 25,
+      "cityScoutShare": 5.6,
+      "ownerClicks": 50
+    },
+    "inr": 66.18,
+    "oldDesignScoutPerBusinessInr": 420
+  },
+  "queueStats": {
+    "skipped": 20200,
+    "queued": 219585,
+    "done": 3200
+  },
+  "timings": [
+    {
+      "name": "getFeed (live feed poll, row-level)",
+      "n": 200,
+      "p50": 10.73,
+      "p95": 17.53,
+      "max": 36.28
+    },
+    {
+      "name": "countTasks (pending badge)",
+      "n": 200,
+      "p50": 1.95,
+      "p95": 3.16,
+      "max": 5.84
+    },
+    {
+      "name": "getAutopilot (full state, compat)",
+      "n": 100,
+      "p50": 32.54,
+      "p95": 41.38,
+      "max": 47.42
+    },
+    {
+      "name": "updateAutopilot + 1 feed line (compat diff write)",
+      "n": 100,
+      "p50": 38.44,
+      "p95": 51.73,
+      "max": 78.03
+    },
+    {
+      "name": "enqueue (with idempotency key)",
+      "n": 200,
+      "p50": 2.27,
+      "p95": 4.01,
+      "max": 6.71
+    },
+    {
+      "name": "claim + complete (queue ~1 lakh rows)",
+      "n": 200,
+      "p50": 63.4,
+      "p95": 75.14,
+      "max": 91.11
+    },
+    {
+      "name": "fan-out INSERT…SELECT, biggest city",
+      "n": 3,
+      "p50": 1413.55,
+      "p95": 2997.75,
+      "max": 2997.75
+    },
+    {
+      "name": "clock tick (no work due)",
+      "n": 20,
+      "p50": 7.43,
+      "p95": 17.52,
+      "max": 17.52
+    }
+  ],
+  "localDay": "2026-12-06"
+}

@@ -32,7 +32,7 @@ Routine tasks use `claude-haiku-5-5`, strategy tasks use `claude-sonnet-5-5` (ch
 | `src/lib/ai/mock.ts` / `claude.ts` | The two AI providers (same output shapes, see `schemas.ts`) |
 | `src/lib/credits.ts` | Gatekeeper: reserve credits → run AI → refund on failure |
 | `src/lib/plans.ts` | Plan prices, monthly credits and cost per action |
-| `src/lib/db.ts` | JSON-file database in `data/db.json` (swap for Supabase later) |
+| `src/lib/db/` | Postgres (PGlite locally, `DATABASE_URL` in production); see `docs/SCALE.md` |
 | `src/lib/festivals.ts` | Festival radar dates (`verify: true` = lunar date, confirm yearly) |
 | `src/app/actions.ts` | All server actions (onboarding, generate, test payments) |
 | `src/app/(app)/…` | Dashboard, Brand Kit, Guides, Calendar, Playbooks, Credits pages |
@@ -40,7 +40,7 @@ Routine tasks use `claude-haiku-5-5`, strategy tasks use `claude-sonnet-5-5` (ch
 ## Before launch (not done yet)
 
 - Real login (Supabase Auth) instead of the demo cookie
-- Supabase database instead of `data/db.json`
+- Hosted Postgres (`DATABASE_URL`) + object storage (`STORAGE_DRIVER=s3`) + a separate `npm run worker`
 - Razorpay checkout + webhook in place of the test-payment buttons
 - Limit free sign-ups per person (onboarding is free and calls the AI in live mode)
 - Live playbook research with web search + sources

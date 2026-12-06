@@ -36,7 +36,12 @@ Simran runs "Simran's Masale" (homemade Punjabi spices, Ludhiana). Diwali is ~3 
 | `src/agent/registry.ts`, `context.ts` | Tool lookup, `runTool`, `resolveTask`, `ctx.call` | foundation (frozen) |
 | `src/lib/types/core.ts` | Shared core slice: settings, activity, tasks, campaigns, posts | foundation (frozen) |
 | `src/lib/store/core.ts` | `logActivity`, `createTask`, `addCampaign`, `addPost`, `needsApproval`, `agentNow` | foundation (frozen) |
-| `src/lib/store/autopilot.ts` | `getAutopilot`, `updateAutopilot` (atomic) | foundation (frozen) |
+| `src/lib/store/autopilot.ts` | `getAutopilot`, `updateAutopilot` (atomic): compatibility layer over the Postgres tables | foundation (frozen) |
+| `src/lib/store/queries.ts` | Row-level reads for hot paths (feed, badge, lists): never load the whole state | foundation |
+| `src/lib/db/**` | Postgres: `client.ts` (PGlite or `DATABASE_URL`), `migrations.ts`, `schema.ts` (Drizzle), `import-json.ts`, `index.ts` (users, credits, playbooks) | foundation |
+| `src/lib/jobs/**` | Job queue (`enqueue`, `claim`, retries, dead-letter) and per-plan cost budgets | foundation |
+| `src/lib/storage/**` | `storage()`: local disk now, S3/R2 via env | foundation |
+| `src/agent/city-scout.ts`, `clock.ts`, `jobs.ts`, `worker.ts`, `owner.ts`, `lifecycle.ts` | Event-driven agent: shared city scans, scheduler clock, job handlers, worker pools, owner clicks as jobs | foundation |
 | `src/lib/ai/structured.ts` | `askStructured()` live Claude helper, model constants | foundation (frozen) |
 | `src/test/fixtures.ts` | `useTempDb()`, `createDemoUser()` for vitest | foundation (frozen) |
 | `src/components/NavLinks.tsx`, `src/app/(app)/layout.tsx` | Navigation and app shell; every page is already linked | foundation (frozen) |
@@ -83,3 +88,32 @@ intel may only edit the `Insight` type; seo-reports may only edit `GoogleProfile
    colour tokens (`brand`, `brand-soft`, `accent`, `muted`, `line`, `ok`). Mobile-first. Simple words.
 10. **Finish:** commit to your branch with clear messages; in your final report list what you built,
     test results, anything untested, and any contract/dependency change requests.
+
+## Data & execution foundation (scale)
+
+Full numbers and the launch checklist are in [SCALE.md](SCALE.md). Short version:
+
+- **Postgres everywhere.** Locally and in tests it is PGlite (Postgres in WASM, stored in
+  `data/pglite`, no install). Set `DATABASE_URL` and the same code talks to real Postgres. Schema
+  changes go in `src/lib/db/migrations.ts` (append a new entry, never edit an old one) and
+  `schema.ts`. `npm run db:migrate`, `npm run db:import` (one-time copy of `data/db.json`, also run
+  automatically on first start when the database is empty).
+- **One row per thing.** Activity, tasks, campaigns, posts, media, contacts, messages, insights,
+  reports etc. each have their own table keyed by `(business_id, id)`. `updateAutopilot` still
+  hands modules the familiar state object, but it diffs on save and writes only the rows that
+  changed. Pages that run often should read through `src/lib/store/queries.ts` instead.
+- **City Scout.** One scan per city (every `SCOUT_EVERY_HOURS`, default 6) gathers festivals, local
+  moments, weather and the live web search into `city_signals`. A business's radar is a filter of
+  its city's signals by category, so 1,000 shops in Ludhiana cost one scan, not 1,000.
+- **Event-driven agent.** No more 15-minute loop over every business. A *new* urgent city signal
+  fans out `wake_business` jobs (same city and category, spread over `WAKE_SPREAD_MIN`). Each
+  business gets one `daily_routine` in its own staggered slot (07:00–10:59). Owner clicks
+  (Run now, Approve, Skip days, Check now) become high-priority jobs and the page waits for them.
+  Future Meta/WhatsApp webhooks enqueue `inbound` jobs; the handler already exists.
+- **Job queue** (`jobs` table): `FOR UPDATE SKIP LOCKED` claim, idempotency keys, retries with
+  exponential backoff, dead-letter, at most one running job per business (unique partial index),
+  lease reaper, per-plan monthly cost budgets. `npm run worker` runs separate pools
+  (`WORKER_POOLS=ai=2,media=1,publish=1`); `npm run dev` runs one in-process.
+- **Rules for module code:** write via `updateAutopilot`/`ctx.update` (or a function in
+  `queries.ts`); do slow work before the update; never call AI from a web request: enqueue a job.
+  Store files through `storage()`, never with raw `fs` paths.
