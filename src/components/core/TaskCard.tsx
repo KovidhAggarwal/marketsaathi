@@ -64,7 +64,7 @@ export function TaskCard({ task }: { task: ApprovalTask }) {
                 )}
                 <p className="font-semibold leading-snug text-foreground">{o.label}</p>
                 {o.detail && <p className="mt-1 flex-1 text-sm leading-relaxed text-muted">{o.detail}</p>}
-                <button className="btn btn-primary mt-4 w-full" disabled={pending} onClick={() => answer("chosen", o.id)}>
+                <button className="btn btn-ghost mt-4 w-full group-hover:border-brand/40 group-hover:text-brand" disabled={pending} onClick={() => answer("chosen", o.id)}>
                   Choose this
                 </button>
               </div>

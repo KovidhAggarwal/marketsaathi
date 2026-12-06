@@ -31,7 +31,7 @@ export default async function Dashboard() {
       />
 
       <section className="card overflow-hidden">
-        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
+        <div className="flex items-center gap-4 p-5 sm:gap-5 sm:p-6">
           <div
             className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-full"
             style={{ background: `conic-gradient(var(--brand) ${pct * 3.6}deg, var(--surface-2) 0deg)` }}

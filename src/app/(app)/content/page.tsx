@@ -57,13 +57,14 @@ export default async function ContentPage() {
                   <span className="tabular flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-surface text-xs font-semibold text-foreground ring-1 ring-line">
                     {i + 1}
                   </span>
-                  <span className="text-sm">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-foreground">
-                      <Icon name={shot.kind === "clip" ? "video" : "image"} size={14} className="text-muted" /> {shot.label}
-                    </span>
-                    {shot.seconds && <span className="ml-1 text-xs text-muted">({shot.seconds}, vertical)</span>}
-                    {shot.tip && <span className="mt-0.5 block text-xs text-muted">{shot.tip}</span>}
-                  </span>
+                  <div className="min-w-0 text-sm">
+                    <p className="font-semibold leading-snug text-foreground">{shot.label}</p>
+                    <p className="mt-1 flex items-center gap-1 text-xs font-medium text-ink-2">
+                      <Icon name={shot.kind === "clip" ? "video" : "image"} size={13} className="text-muted" />
+                      {shot.kind === "clip" ? `Clip${shot.seconds ? ` · ${shot.seconds}, vertical` : ""}` : "Photo"}
+                    </p>
+                    {shot.tip && <p className="mt-1 text-xs leading-relaxed text-muted">{shot.tip}</p>}
+                  </div>
                 </li>
               ))}
             </ol>
