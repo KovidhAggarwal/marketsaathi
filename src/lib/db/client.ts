@@ -77,6 +77,8 @@ async function openPglite(key: string): Promise<Handle> {
   const { PGlite } = await import("@electric-sql/pglite");
   const { drizzle } = await import("drizzle-orm/pglite");
   const test = key.startsWith("test:");
+  // PGlite only creates the last folder, so make data/ first (a fresh checkout has none).
+  if (!test) (await import("fs")).mkdirSync(path.dirname(pgliteDir()), { recursive: true });
   const client = test
     ? await PGlite.create({ loadDataDir: await testTemplate() })
     : await PGlite.create(pgliteDir());
