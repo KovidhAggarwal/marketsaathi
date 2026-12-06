@@ -4,6 +4,7 @@ import { createDemoUser, useTempDb } from "@/test/fixtures";
 import { rows } from "@/lib/db";
 import { backoffMs, claim, complete, enqueue, fail, getJob, queueStats, reapExpired } from "./queue";
 import { Worker } from "@/agent/worker";
+import { getAutopilot } from "@/lib/store/autopilot";
 
 describe("job queue", () => {
   beforeEach(() => {
@@ -54,6 +55,19 @@ describe("job queue", () => {
     await rows(sql`UPDATE jobs SET locked_until = now() - interval '1 second' WHERE id = ${id} RETURNING id`);
     expect(await reapExpired()).toBe(1);
     expect((await getJob(id))!.state).toBe("queued");
+  });
+
+  it("an inbound webhook message is queued once and answered by the CRM", async () => {
+    const u = await createDemoUser();
+    const message = { channel: "whatsapp", externalId: "wamid.1", text: "Gift box ka price kya hai?", name: "Ritu" };
+    const key = `inbound:${u.id}:wamid.1`;
+    expect(await enqueue({ type: "inbound", businessId: u.id, payload: message, idempotencyKey: key })).toBeTypeOf("number");
+    expect(await enqueue({ type: "inbound", businessId: u.id, payload: message, idempotencyKey: key })).toBeNull();
+    const w = new Worker({ pools: { ai: 1 }, clock: false, log: () => undefined });
+    expect(await w.drain()).toBe(1);
+    expect(await queueStats()).toMatchObject({ done: 1 });
+    const s = await getAutopilot(u.id);
+    expect(s.crm.seenMessageIds).toContain("wamid.1");
   });
 
   it("a worker drains jobs through handlers and records failures", async () => {
