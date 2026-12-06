@@ -2,7 +2,8 @@ import { z } from "zod";
 import { TOOL, type AgentContext, type AgentTool, type ApprovalHandler, type ModuleExports, type ToolResult } from "../contract";
 import type { ApprovalTask } from "@/lib/types/core";
 import { activeCampaign, addCampaign, createTask, logActivity, needsApproval, pendingTasks } from "@/lib/store/core";
-import { liveSignals, mergeInsights, mockSignals, worthActing, type InsightDraft } from "@/lib/intel/research";
+import { liveSignals, mergeInsights, worthActing, type InsightDraft } from "@/lib/intel/research";
+import { gatherSignals } from "@/lib/watch";
 import {
   liveCampaignOptions,
   mockCampaignOptions,
@@ -24,16 +25,23 @@ const researchTrends: AgentTool = {
   name: TOOL.researchTrends,
   module: "intel",
   description:
-    "Scan upcoming festivals, search trends, competitor moves and seasonal buying cues for this business and save them as insights. Run daily or before proposing campaigns.",
+    "Scan everything happening around this business: festivals of every religion and region, local events and fairs, wedding/exam seasons, salary week and sale days, weather, big matches, search trends, competitor moves and (live mode) local news from a web search. Saves them as insights. Run daily or before proposing campaigns.",
   input: z.object({}).passthrough(),
   async run(ctx) {
-    const facts = mockSignals(ctx.user, ctx.now);
-    let drafts: InsightDraft[] = facts;
-    let fallback: string | undefined;
+    const gathered = await gatherSignals(ctx.user, ctx.now, {
+      mode: ctx.mode,
+      clockOffsetDays: ctx.state.core.clockOffsetDays,
+      lastSearchAt: ctx.state.intel.watch.lastSearchAt,
+    });
+    // Web-search findings already come rewritten for this business; only the rest goes through liveSignals.
+    const searchHits = gathered.drafts.filter((d) => d.key.startsWith("search:"));
+    const facts = gathered.drafts.filter((d) => !d.key.startsWith("search:"));
+    let drafts: InsightDraft[] = gathered.drafts;
+    let fallback: string | undefined = gathered.notes.length ? gathered.notes.join("; ") : undefined;
     if (ctx.mode === "live") {
       try {
         const live = await liveSignals(ctx.user, ctx.now, facts);
-        if (live.length) drafts = live;
+        if (live.length) drafts = [...searchHits, ...live];
       } catch (e) {
         fallback = errMsg(e);
       }
@@ -42,6 +50,7 @@ const researchTrends: AgentTool = {
     return ctx.update((s) => {
       const { insights, added, refreshed, expired } = mergeInsights(s.intel.insights, drafts, ctx.now);
       s.intel.insights = insights;
+      if (gathered.searched) s.intel.watch.lastSearchAt = new Date().toISOString();
       const worth = worthActing([...added, ...refreshed]);
       const title =
         worth.length === 0

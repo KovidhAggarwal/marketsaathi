@@ -36,13 +36,18 @@ describe("intel: research_trends", () => {
 
     const s = await getAutopilot(user.id);
     const sources = new Set(s.intel.insights.map((i) => i.source));
-    expect(sources).toEqual(new Set(["festival", "trend", "competitor"]));
+    // Not just festivals: the watchman's local moments, weather and matches come along too.
+    for (const src of ["festival", "trend", "competitor", "shopping", "local_event", "weather", "sports"]) {
+      expect(sources.has(src as never)).toBe(true);
+    }
     expect(s.intel.insights.find((i) => i.source === "festival" && i.title.startsWith("Christmas in 19 days"))).toBeTruthy();
     expect(s.intel.insights.find((i) => i.source === "competitor")?.title).toContain("₹699");
-    // Only festival dates are real; the rest is flagged as example data.
-    expect(s.intel.insights.filter((i) => i.source !== "festival").every((i) => i.simulated)).toBe(true);
+    // Festival dates and calendar/season moments are real; made-up trends, competitors, weather and matches are flagged.
+    for (const src of ["trend", "competitor", "weather", "sports"]) {
+      expect(s.intel.insights.filter((i) => i.source === src).every((i) => i.simulated)).toBe(true);
+    }
     expect(s.intel.insights.filter((i) => i.source === "festival").every((i) => i.simulated === false)).toBe(true);
-    expect(s.core.activity[0].title).toBe("Found 4 things worth acting on");
+    expect(s.core.activity[0].title).toMatch(/^Found \d+ things worth acting on$/);
     expect(s.core.activity[0].href).toBe("/insights");
   });
 

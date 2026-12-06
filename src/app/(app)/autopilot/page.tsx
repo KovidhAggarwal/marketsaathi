@@ -1,12 +1,14 @@
 import { requireUser } from "@/lib/session";
 import { getFeed } from "@/agent/runtime/feed";
 import { LiveFeed } from "@/components/core/LiveFeed";
+import { WatchmanPanel } from "@/components/core/WatchmanPanel";
+import { watchStatus } from "@/agent/watch-status";
 
 export const dynamic = "force-dynamic";
 
 export default async function AutopilotPage() {
   const user = await requireUser();
-  const feed = await getFeed(user.id);
+  const [feed, watch] = await Promise.all([getFeed(user.id), watchStatus(user.id)]);
   return (
     <div className="space-y-6">
       <header>
@@ -15,6 +17,7 @@ export default async function AutopilotPage() {
           Your marketing agent works for {user.chosenName || user.onboarding.businessName} every day. Watch each step here.
         </p>
       </header>
+      <WatchmanPanel initial={watch} />
       <LiveFeed initial={feed} />
     </div>
   );

@@ -3,7 +3,7 @@
 export type Insight = {
   id: string;
   at: string;
-  source: "festival" | "trend" | "competitor" | "news" | "performance";
+  source: "festival" | "trend" | "competitor" | "news" | "performance" | "local_event" | "weather" | "sports" | "shopping";
   title: string;
   detail: string;
   relevance: "high" | "medium" | "low";
@@ -15,6 +15,18 @@ export type Insight = {
   simulated?: boolean;
   /** ISO time after which the insight is stale and gets dropped on the next research run. */
   expiresAt?: string;
+  /** YYYY-MM-DD the moment happens (festival day, match day, rainy day). Lets the Watchman sort "what's coming". */
+  when?: string;
+};
+
+/** Night Watchman heartbeat: the always-on loop that keeps checking what's happening around the business. */
+export type WatchState = {
+  lastCheckAt?: string; // real time of the last check
+  checks: number;
+  /** Insight keys the owner was already pinged about (never ping twice). */
+  alertedKeys: string[];
+  /** Last live web search (costs money, so at most once a day). */
+  lastSearchAt?: string;
 };
 
 // ---- seo-reports owns GoogleProfile and WeeklyReport (and their helper types below) ----
@@ -123,8 +135,9 @@ export type IntelSlice = {
   insights: Insight[];
   google: GoogleProfile | null;
   reports: WeeklyReport[];
+  watch: WatchState;
 };
 
 export function defaultIntelSlice(): IntelSlice {
-  return { insights: [], google: null, reports: [] };
+  return { insights: [], google: null, reports: [], watch: { checks: 0, alertedKeys: [] } };
 }

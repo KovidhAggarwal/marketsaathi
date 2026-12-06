@@ -6,6 +6,10 @@ const SOURCE: Record<Insight["source"], { icon: string; label: string }> = {
   competitor: { icon: "🏪", label: "Competitor" },
   news: { icon: "📰", label: "News" },
   performance: { icon: "📊", label: "Your results" },
+  local_event: { icon: "📍", label: "Around you" },
+  weather: { icon: "🌦️", label: "Weather" },
+  sports: { icon: "🏏", label: "Match day" },
+  shopping: { icon: "🛍️", label: "Shopping moment" },
 };
 
 const RELEVANCE: Record<Insight["relevance"], string> = {
@@ -13,6 +17,8 @@ const RELEVANCE: Record<Insight["relevance"], string> = {
   medium: "bg-accent/20 text-foreground",
   low: "bg-line text-muted",
 };
+
+export const SOURCE_META = SOURCE;
 
 export function InsightCard({ insight }: { insight: Insight }) {
   const s = SOURCE[insight.source];

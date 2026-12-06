@@ -32,6 +32,6 @@ export function hydrateAutopilotState(saved: Partial<AutopilotState> | undefined
     content: { ...d.content, ...saved.content },
     publishing: { ...d.publishing, ...saved.publishing },
     crm: { ...d.crm, ...saved.crm },
-    intel: { ...d.intel, ...saved.intel },
+    intel: { ...d.intel, ...saved.intel, watch: { ...d.intel.watch, ...saved.intel?.watch } },
   };
 }

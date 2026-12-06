@@ -192,12 +192,52 @@ export function mockCampaignOptions(
     })).sort((a, b) => b.score - a.score);
     ids = scored.slice(0, 3).map((s) => s.id);
   }
-  return ids.map((id) => {
+  const moment = opts.ownerNote ? momentOption(c, now, opts.ownerNote) : undefined;
+  if (moment) ids = ids.filter((id) => !avoidSet(opts).has(id)).slice(0, 2);
+  const built = ids.map((id) => {
     const t = TEMPLATES.find((x) => x.id === id)!;
     const o = t.build(c);
-    if (opts.ownerNote) o.whyNow = `You said: "${opts.ownerNote}". ${o.whyNow}`;
+    if (opts.ownerNote && !moment) o.whyNow = `You said: "${opts.ownerNote}". ${o.whyNow}`;
     return { id, ...o };
   });
+  return moment ? [moment, ...built] : built;
+}
+
+const avoidSet = (opts: { avoidIds?: string[] }) => new Set(opts.avoidIds ?? []);
+
+const MOMENT_OFFER: Record<BusinessProfile["kind"], string> = {
+  food: "Special pack for the moment + free delivery in town for 2+ packs",
+  fashion: "Moment-ready picks with free alterations or a matching accessory",
+  beauty: "A small themed gift set at a friendly price",
+  general: "A themed combo of your best-sellers at a small discount",
+};
+
+/**
+ * "Plan for this" from the Night Watchman sends a note like "Build it around: <moment>. <suggestion>".
+ * In mock mode turn that into a real first option about the moment (live mode asks Claude instead).
+ */
+function momentOption(c: Ctx, now: Date, note: string): CampaignOption | undefined {
+  const m = note.match(/^Build it around: (.+?)\.(?:\s+([\s\S]*))?$/);
+  if (!m) return undefined;
+  const title = m[1].trim();
+  const name = title
+    .replace(/\s*\(around [^)]*\)$/, "")
+    .replace(/ (is on in .*|is coming|in \d+ days?|starts .*|today|tomorrow|this week.*|this sunday.*)$/i, "")
+    .replace(/^It's /, "")
+    .trim();
+  const label = name.charAt(0).toUpperCase() + name.slice(1);
+  return {
+    id: `moment-${label.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 30)}`,
+    name: `${label} special`,
+    occasion: label,
+    angle: m[2]?.trim() || `Show up for ${label} in ${c.p.city} before anyone else does.`,
+    offer: MOMENT_OFFER[c.p.kind],
+    startDate: addDaysISO(now, 0),
+    endDate: addDaysISO(now, 10),
+    whyNow: `The Night Watchman spotted this: "${title}". Quick, local campaigns around real moments get more replies than generic posts.`,
+    effort: "low",
+    effortNote: "2 photos or 1 short clip from you; we write the posts and the WhatsApp message.",
+  };
 }
 
 const LiveOptionsSchema = z.object({

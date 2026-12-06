@@ -64,6 +64,7 @@ export function mockSignals(user: User, now: Date): InsightDraft[] {
         ? `Start your ${f.name} campaign this week: people buy gifts 1–2 weeks before.`
         : `Keep ${f.name} in mind for later.`,
       simulated: false,
+      when: f.date,
       expiresAt: new Date(new Date(f.date + "T23:59:59").getTime()).toISOString(),
     });
   }
