@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getProvider } from "@/lib/ai/provider";
 import { addCredits, NotEnoughCreditsError, withCredits } from "@/lib/credits";
-import { getUser, normaliseCategory, transact, type PlanId } from "@/lib/db";
+import { addLedgerEntry, createUser, getPlaybook, getUser, mutateUser, normaliseCategory, savePlaybook, userExists, withTx, type PlanId } from "@/lib/db";
+import { onBusinessCreated } from "@/agent/lifecycle";
 import { localISODate, upcomingFestivals } from "@/lib/festivals";
 import { PLANS, TOP_UP } from "@/lib/plans";
 import { OnboardingInputSchema } from "@/lib/schemas";
@@ -23,7 +24,7 @@ function fail(err: unknown): ActionResult {
 
 async function userIdOrThrow() {
   const id = await currentUserId();
-  if (!id || !(await getUser(id))) throw new Error("Please start onboarding first.");
+  if (!id || !(await userExists(id))) throw new Error("Please start onboarding first.");
   return id;
 }
 
@@ -42,8 +43,7 @@ export async function onboard(_prev: ActionResult | null, formData: FormData): P
     const ai = await getProvider();
     const profile = await ai.brandProfile(parsed.data);
     const id = randomUUID();
-    await transact((db) => {
-      db.users[id] = {
+    await createUser({
         id,
         createdAt: new Date().toISOString(),
         plan: "free",
@@ -63,8 +63,8 @@ export async function onboard(_prev: ActionResult | null, formData: FormData): P
             note: "Free plan monthly credits",
           },
         ],
-      };
     });
+    await onBusinessCreated(id);
     await setUserCookie(id);
   } catch (err) {
     return fail(err);
@@ -80,9 +80,9 @@ export async function generateBrandKit(): Promise<ActionResult> {
     const kit = await withCredits(id, "brandKit", "Brand kit", () =>
       ai.brandKit(user.onboarding, user.profile!),
     );
-    await transact((db) => {
-      db.users[id].brandKit = kit;
-      db.users[id].chosenName ??= kit.nameIdeas[0]?.name ?? null;
+    await mutateUser(id, (u) => {
+      u.brandKit = kit;
+      u.chosenName ??= kit.nameIdeas[0]?.name ?? null;
     });
     revalidatePath("/", "layout");
     return { ok: true };
@@ -94,8 +94,8 @@ export async function generateBrandKit(): Promise<ActionResult> {
 export async function chooseName(name: string): Promise<ActionResult> {
   try {
     const id = await userIdOrThrow();
-    await transact((db) => {
-      db.users[id].chosenName = name;
+    await mutateUser(id, (u) => {
+      u.chosenName = name;
     });
     revalidatePath("/", "layout");
     return { ok: true };
@@ -115,8 +115,8 @@ export async function generateCalendar(): Promise<ActionResult> {
     const calendar = await withCredits(id, "calendar", "30-day content calendar", () =>
       ai.calendar(user.onboarding, user.profile!, brandName, start, festivals),
     );
-    await transact((db) => {
-      db.users[id].calendar = calendar;
+    await mutateUser(id, (u) => {
+      u.calendar = calendar;
     });
     revalidatePath("/", "layout");
     return { ok: true };
@@ -130,7 +130,7 @@ export async function researchPlaybook(category: string): Promise<ActionResult> 
   if (key.length < 2) return { ok: false, error: "Type a product category, e.g. spices." };
   try {
     const id = await userIdOrThrow();
-    const cached = await transact((db) => db.playbooks[key] ?? null);
+    const cached = await getPlaybook(key);
     if (cached) return { ok: true, message: "Loaded from the shared library: free." };
 
     const ai = await getProvider();
@@ -143,18 +143,14 @@ export async function researchPlaybook(category: string): Promise<ActionResult> 
           error: `No sample playbook for "${category}" in mock mode. Try "spices", or switch on live AI to research any category.`,
         };
       }
-      await transact((db) => {
-        db.playbooks[key] = book;
-      });
+      await savePlaybook(key, book);
       return { ok: true };
     }
 
     const book = await withCredits(id, "playbookNewCategory", `Playbook research: ${category}`, () =>
       ai.playbook(category),
     );
-    await transact((db) => {
-      db.playbooks[key] = book;
-    });
+    await savePlaybook(key, book);
     revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
@@ -165,8 +161,8 @@ export async function researchPlaybook(category: string): Promise<ActionResult> 
 export async function toggleChecklist(key: string): Promise<ActionResult> {
   try {
     const id = await userIdOrThrow();
-    await transact((db) => {
-      const c = db.users[id].checklist;
+    await mutateUser(id, (u) => {
+      const c = u.checklist;
       c[key] = !c[key];
     });
     revalidatePath("/", "layout");
@@ -182,13 +178,13 @@ export async function testChangePlan(plan: PlanId): Promise<ActionResult> {
   try {
     const id = await userIdOrThrow();
     const p = PLANS[plan];
-    await transact((db) => {
-      const u = db.users[id];
-      u.plan = plan;
-      u.credits = p.monthlyCredits; // monthly reset: credits don't roll over
-      u.renewsOn = nextMonth();
-      u.ledger.unshift({
-        at: new Date().toISOString(),
+    await withTx(async () => {
+      await mutateUser(id, (u) => {
+        u.plan = plan;
+        u.credits = p.monthlyCredits; // monthly reset: credits don't roll over
+        u.renewsOn = nextMonth();
+      });
+      await addLedgerEntry(id, {
         action: "plan",
         credits: p.monthlyCredits,
         note: `TEST payment: ${p.name} plan (₹${p.priceInr}), credits reset`,

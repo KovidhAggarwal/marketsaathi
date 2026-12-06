@@ -2,14 +2,18 @@ import { mkdtempSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
 import { randomUUID } from "crypto";
-import { transact, type User } from "@/lib/db";
+import { createUser, type User } from "@/lib/db";
 import { MockProvider } from "@/lib/ai/mock";
 import type { OnboardingInput } from "@/lib/schemas";
 
-/** Point the database at a fresh temp file. Call in beforeEach. */
+/**
+ * Give this test a fresh, empty, migrated in-memory Postgres (PGlite, copied from a per-process
+ * template) and a temp folder for uploads. Call in beforeEach. Returns the temp folder.
+ */
 export function useTempDb() {
   const dir = mkdtempSync(path.join(tmpdir(), "ms-test-"));
-  process.env.MS_DB_PATH = path.join(dir, "db.json");
+  process.env.MS_DB_PATH = path.join(dir, "db.json"); // only its folder is used (uploads, importer tests)
+  process.env.MS_TEST_DB = randomUUID(); // the next db() call opens a fresh database
   process.env.AI_MODE = "mock";
   return dir;
 }
@@ -48,8 +52,5 @@ export async function createDemoUser(overrides: Partial<OnboardingInput> = {}): 
     checklist: {},
     ledger: [],
   };
-  await transact((db) => {
-    db.users[id] = user;
-  });
-  return user;
+  return createUser(user);
 }
