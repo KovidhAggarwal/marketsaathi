@@ -1,14 +1,17 @@
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+
 export function ComingSoon({ title, icon, owner, text }: { title: string; icon: string; owner: string; text: string }) {
   return (
-    <div className="space-y-6">
-      <h1 className="font-display text-3xl font-bold">
-        {icon} {title}
-      </h1>
-      <div className="card p-10 text-center text-muted">
-        <p className="text-4xl">{icon}</p>
-        <p className="mt-3">{text}</p>
-        <p className="mt-2 text-xs">Being built by the &ldquo;{owner}&rdquo; module.</p>
-      </div>
+    <div className="space-y-7">
+      <PageHeader title={title} />
+      <EmptyState icon="sparkle" title="Coming soon">
+        <span aria-hidden="true" className="mb-2 block text-2xl">
+          {icon}
+        </span>
+        {text}
+        <span className="mt-2 block text-xs text-subtle">Being built by the &ldquo;{owner}&rdquo; module.</span>
+      </EmptyState>
     </div>
   );
 }

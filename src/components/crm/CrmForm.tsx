@@ -26,7 +26,7 @@ export function CrmForm({
           {pending ? pendingLabel : submitLabel}
         </button>
         {state && (
-          <span className={`text-sm ${state.ok ? "text-ok" : "text-red-700"}`}>
+          <span className={`text-sm ${state.ok ? "text-ok" : "text-danger"}`}>
             {state.ok ? state.message : state.error}
           </span>
         )}

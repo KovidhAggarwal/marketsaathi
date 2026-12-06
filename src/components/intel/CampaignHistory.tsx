@@ -3,10 +3,10 @@ import type { ApprovalTask, Campaign } from "@/lib/types/core";
 import type { ChooseCampaignPayload } from "@/lib/intel/campaigns";
 
 const STATUS: Record<Campaign["status"], string> = {
-  active: "bg-ok text-white",
-  proposed: "bg-accent/20",
-  completed: "bg-line text-muted",
-  cancelled: "bg-line text-muted line-through",
+  active: "badge-ok",
+  proposed: "badge-warn",
+  completed: "",
+  cancelled: "badge-outline line-through",
 };
 
 const TASK_STATUS: Partial<Record<ApprovalTask["status"], string>> = {
@@ -20,14 +20,14 @@ const TASK_STATUS: Partial<Record<ApprovalTask["status"], string>> = {
 export function CampaignHistory({ campaigns, ideaTasks }: { campaigns: Campaign[]; ideaTasks: ApprovalTask[] }) {
   const pending = ideaTasks.find((t) => t.status === "pending");
   return (
-    <section className="card p-5">
-      <h2 className="font-semibold">🎯 Campaigns</h2>
+    <section className="card p-5 sm:p-6">
+      <h2 className="text-base font-semibold tracking-[-0.01em] text-foreground">Campaigns</h2>
 
       {pending && (
-        <Link href="/approvals" className="mt-3 block rounded-xl border border-brand/40 bg-brand-soft p-4 hover:opacity-90">
-          <p className="text-sm font-semibold text-brand">👉 {pending.title}</p>
-          <p className="mt-1 text-sm">{(pending.options ?? []).map((o) => o.label).join(" · ")}</p>
-          <p className="mt-1 text-xs text-muted">Tap to choose on the Approvals page</p>
+        <Link href="/approvals" className="mt-3 block rounded-xl border border-accent/25 bg-accent-soft p-4 transition-colors hover:border-accent/50">
+          <p className="text-sm font-semibold text-foreground">{pending.title}</p>
+          <p className="mt-1 text-sm text-ink-2">{(pending.options ?? []).map((o) => o.label).join(" · ")}</p>
+          <p className="mt-2 text-xs font-semibold text-accent">Tap to choose on the Approvals page →</p>
         </Link>
       )}
 
@@ -36,10 +36,10 @@ export function CampaignHistory({ campaigns, ideaTasks }: { campaigns: Campaign[
       ) : (
         <ul className="mt-3 space-y-2">
           {campaigns.map((c) => (
-            <li key={c.id} className="rounded-xl bg-background p-3">
+            <li key={c.id} className="rounded-xl border border-line p-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-semibold">{c.name}</p>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${STATUS[c.status]}`}>{c.status}</span>
+                <p className="font-semibold text-foreground">{c.name}</p>
+                <span className={`badge capitalize ${STATUS[c.status]}`}>{c.status}</span>
               </div>
               <p className="text-xs text-muted">
                 {c.startDate} → {c.endDate}

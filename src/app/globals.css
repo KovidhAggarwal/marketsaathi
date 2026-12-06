@@ -72,6 +72,18 @@
   --font-display: var(--font-bricolage), var(--font-inter), var(--font-devanagari), var(--font-gurmukhi),
     ui-sans-serif, system-ui, sans-serif;
 
+  /* Pages (here and on parallel branches) still use Tailwind reds for errors; point them at our danger
+     tokens so every error message matches the system without editing those pages. */
+  --color-red-50: var(--danger-soft);
+  --color-red-100: var(--danger-soft);
+  --color-red-200: color-mix(in srgb, var(--danger) 25%, white);
+  --color-red-300: color-mix(in srgb, var(--danger) 40%, white);
+  --color-red-500: var(--danger);
+  --color-red-600: var(--danger);
+  --color-red-700: var(--danger);
+  --color-red-800: color-mix(in srgb, var(--danger) 85%, black);
+  --color-amber-700: var(--accent);
+
   --shadow-xs: var(--shadow-xs);
   --shadow-card: var(--shadow-card);
   --shadow-pop: var(--shadow-pop);

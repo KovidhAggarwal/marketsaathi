@@ -3,27 +3,27 @@ import { shortDate } from "@/lib/seo/format";
 import { Stars } from "./parts";
 
 export function ReviewList({ reviews }: { reviews: GbpReview[] }) {
-  if (!reviews.length) return <p className="card p-6 text-center text-muted">No reviews yet. Happy customers will be asked to leave one.</p>;
+  if (!reviews.length) return <p className="card-quiet px-5 py-6 text-sm text-muted">No reviews yet. Happy customers will be asked to leave one.</p>;
   return (
     <ul className="space-y-3">
       {reviews.map((r) => (
-        <li key={r.id} className={`card p-4 ${r.flagged ? "border-red-300" : ""}`}>
+        <li key={r.id} className={`card p-4 sm:p-5 ${r.flagged ? "ring-1 ring-danger/30" : ""}`}>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-soft text-sm font-bold text-brand">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface-2 text-sm font-semibold text-ink-2">
                 {r.author[0]}
               </span>
               <div>
-                <p className="text-sm font-semibold">{r.author}</p>
+                <p className="text-sm font-semibold text-foreground">{r.author}</p>
                 <p className="text-xs text-muted">{shortDate(r.at)}</p>
               </div>
             </div>
             <Stars rating={r.rating} size="text-sm" />
           </div>
-          <p className="mt-2 text-sm">{r.text}</p>
+          <p className="mt-2.5 text-sm leading-relaxed text-ink-2">{r.text}</p>
           {r.flagged && (
-            <p className="mt-2 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700">
-              ⚠️ Unhappy customer. Please call or WhatsApp them personally.
+            <p className="mt-2 rounded-lg bg-danger-soft px-3 py-1.5 text-xs font-medium text-danger">
+              Unhappy customer. Please call or WhatsApp them personally.
             </p>
           )}
           {r.reply ? (

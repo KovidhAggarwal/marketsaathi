@@ -35,12 +35,16 @@ function time(iso: string) {
 function Bubble({ m }: { m: Message }) {
   const mine = m.from !== "customer";
   const waiting = m.status === "awaiting_approval";
-  const who = m.from === "customer" ? "Customer" : m.from === "agent" ? "🤖 Agent" : "You";
+  const who = m.from === "customer" ? "Customer" : m.from === "agent" ? "Agent" : "You";
   return (
     <div className={`flex ${mine ? "justify-end" : "justify-start"}`}>
       <div
         className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm ${
-          mine ? (waiting ? "border border-dashed border-brand bg-surface" : "bg-brand-soft") : "border border-line bg-surface"
+          mine
+            ? waiting
+              ? "rounded-br-md border border-dashed border-brand/60 bg-surface"
+              : "rounded-br-md bg-[#e9f7e4] text-ink-2"
+            : "rounded-bl-md border border-line bg-surface"
         }`}
       >
         <p className="whitespace-pre-wrap break-words">{m.text}</p>
@@ -50,7 +54,7 @@ function Bubble({ m }: { m: Message }) {
           {waiting && (
             <>
               {" · "}
-              <Link href="/approvals" className="font-semibold text-brand underline">
+              <Link href="/approvals" className="link font-semibold">
                 waiting for your OK
               </Link>
             </>
@@ -65,26 +69,26 @@ export function ConversationView({ contact }: { contact: Contact }) {
   const c = contact;
   return (
     <div className="card flex flex-col">
-      <div className="border-b border-line p-4">
+      <div className="border-b border-line p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold">{c.name}</h2>
+            <h2 className="text-lg font-semibold tracking-[-0.01em] text-foreground">{c.name}</h2>
             <p className="text-xs text-muted">
               {[c.handle, c.phone, c.city, `via ${c.source}`].filter(Boolean).join(" · ")}
             </p>
           </div>
-          <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">
+          <span className="badge badge-brand">
             {STAGE_ONE[c.stage]}
           </span>
         </div>
         <TagList tags={c.tags} />
-        <p className="mt-2 text-xs text-muted">
+        <p className="tabular mt-2 text-xs text-muted">
           {c.totalOrders} {c.totalOrders === 1 ? "order" : "orders"} · ₹{c.totalSpentInr.toLocaleString("en-IN")} spent
           {c.lastOrderAt ? ` · last order ${time(c.lastOrderAt)}` : ""} · {c.optedIn ? "gets WhatsApp offers" : "no WhatsApp offers"}
         </p>
         {c.needsOwner && (
-          <p className="mt-2 rounded-lg bg-accent/15 px-3 py-2 text-sm">
-            ✋ They asked something I couldn&apos;t answer from your details. Reply below or answer it in{" "}
+          <p className="mt-3 rounded-xl bg-accent-soft px-3 py-2 text-sm leading-relaxed text-ink-2">
+            They asked something I couldn&apos;t answer from your details. Reply below or answer it in{" "}
             <Link href="/approvals" className="font-semibold underline">
               Approvals
             </Link>
@@ -93,7 +97,7 @@ export function ConversationView({ contact }: { contact: Contact }) {
         )}
       </div>
 
-      <div className="max-h-[28rem] space-y-2 overflow-y-auto p-4">
+      <div className="max-h-[28rem] space-y-2 overflow-y-auto bg-surface-2/40 p-4">
         {c.messages.length === 0 ? (
           <p className="text-sm text-muted">No messages yet.</p>
         ) : (
@@ -101,18 +105,18 @@ export function ConversationView({ contact }: { contact: Contact }) {
         )}
       </div>
 
-      <div className="space-y-4 border-t border-line p-4">
+      <div className="space-y-4 border-t border-line p-4 sm:p-5">
         <CrmForm action={ownerReplyAction} submitLabel="Send as me" pendingLabel="Sending…">
           <input type="hidden" name="contactId" value={c.id} />
-          <label className="text-sm font-medium" htmlFor={`reply-${c.id}`}>
+          <label className="text-sm font-medium text-ink-2" htmlFor={`reply-${c.id}`}>
             Reply yourself
           </label>
           <textarea id={`reply-${c.id}`} name="text" rows={2} className="input mt-1" placeholder="Type your message…" />
         </CrmForm>
 
         <details className="rounded-xl border border-line p-3">
-          <summary className="cursor-pointer text-sm font-semibold">
-            {c.totalOrders ? "🧾 Record another order" : "✅ Mark as customer / record order"}
+          <summary className="cursor-pointer text-sm font-semibold text-foreground">
+            {c.totalOrders ? "Record another order" : "Mark as customer / record order"}
           </summary>
           <CrmForm action={recordOrderAction} submitLabel="Save order" className="mt-3">
             <input type="hidden" name="contactId" value={c.id} />
