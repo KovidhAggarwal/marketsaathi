@@ -3,6 +3,7 @@ import sharp from "sharp";
 import type { MediaAsset } from "@/lib/types/content";
 import { checkUpload, MAX_CLIP_SECONDS } from "./limits";
 import { ensureUserDir, mediaPath, newMediaFile } from "./storage";
+import { storage } from "../storage";
 import { hasFfmpeg, probeVideo } from "./ffmpeg";
 
 export type IngestResult = { ok: true; asset: MediaAsset } | { ok: false; error: string };
@@ -43,6 +44,7 @@ export async function ingestUpload(opts: {
         .flatten({ background: "#ffffff" })
         .jpeg({ quality: 88, mozjpeg: true })
         .toFile(file);
+      await storage().commit(opts.userId, fileName, "image/jpeg");
       return {
         ok: true,
         asset: {
@@ -74,6 +76,7 @@ export async function ingestUpload(opts: {
     await fs.rm(file, { force: true });
     return { ok: false, error: `${name}: please send short clips (under 2 minutes).` };
   }
+  await storage().commit(opts.userId, fileName, opts.mimeType || "video/mp4");
   return {
     ok: true,
     asset: {
