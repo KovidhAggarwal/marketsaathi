@@ -290,7 +290,7 @@ export function amountFromNote(note: string): number | null {
 const approveAd: ApprovalHandler = async (ctx, task) => {
   const adId = String(task.payload.adId ?? "");
   const ad = ctx.state.publishing.ads.find((a) => a.id === adId);
-  if (!ad || ad.status !== "awaiting_approval") return { ok: false, summary: "That ad is no longer waiting." };
+  if (!ad || ad.status !== "awaiting_approval") return { ok: true, summary: "Saved. That ad is no longer waiting, so nothing was started." };
   const settings = ctx.state.core.settings;
   const post = findPost(ctx.state, ad.postId);
   const note = task.ownerNote?.trim();
@@ -484,7 +484,7 @@ const optimizeAds: AgentTool<typeof optimizeInput> = {
       const left = budgetLeft(s.publishing.ads, settings, ctx.now);
       return {
         ok: true,
-        summary: `Updated ${applied} ad(s). Left today ₹${left.today}, this month ₹${left.month}.`,
+        summary: `Updated ${applied} ad(s). Left today ${rupees(left.today)}, this month ${rupees(left.month)}.`,
         data: { applied, left },
       };
     });

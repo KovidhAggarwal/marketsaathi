@@ -177,7 +177,7 @@ const approvePost: ApprovalHandler = async (ctx, task) => {
   const note = task.ownerNote?.trim();
   return ctx.update((s) => {
     const post = findPost(s, postId);
-    if (!post) return { ok: false, summary: "That post no longer exists." };
+    if (!post) return { ok: true, summary: "Saved. That post no longer exists, so there is nothing to change." };
     if (task.status === "rejected") {
       post.status = "rejected";
       logActivity(s, {
