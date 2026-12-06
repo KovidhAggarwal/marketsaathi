@@ -8,7 +8,7 @@ import type {
   Playbook,
 } from "../schemas";
 import { localISODate, type Festival } from "../festivals";
-import { SAMPLE_PLAYBOOKS, genericPlaybook } from "../playbooks";
+import { emptyPlaybook, matchLibrary } from "../playbooks";
 
 // Free, instant, template-based answers. They read like real output so the
 // whole app can be demoed and tested before spending anything on the API.
@@ -180,8 +180,7 @@ export class MockProvider implements AIProvider {
 
   async playbook(category: string): Promise<Playbook> {
     await delay(700);
-    const key = category.trim().toLowerCase();
-    const hit = Object.entries(SAMPLE_PLAYBOOKS).find(([k]) => key.includes(k) || k.includes(key));
-    return hit ? hit[1] : genericPlaybook(category);
+    // Curated, source-checked library of real Indian growth stories. No match = no brands (never filler).
+    return matchLibrary(category)?.book ?? emptyPlaybook(category);
   }
 }

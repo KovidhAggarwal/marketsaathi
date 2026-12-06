@@ -1,87 +1,189 @@
+import Link from "next/link";
 import { requireUser } from "@/lib/session";
-import { getPlaybook } from "@/lib/db";
+import { getPlaybook, type User } from "@/lib/db";
 import { aiMode } from "@/lib/ai/provider";
 import { COSTS } from "@/lib/plans";
+import { getAutopilot } from "@/lib/store/autopilot";
+import {
+  CHANNEL_LABEL,
+  PLAYBOOK_LIBRARY,
+  channelUsage,
+  isChannelGap,
+  LATER_CHANNELS,
+  compareWithOwner,
+  guessPriceBand,
+  libraryEntry,
+  matchLibrary,
+  resolvePlaybook,
+  type ComparisonRow,
+  type OwnerSnapshot,
+} from "@/lib/playbooks";
+import type { CopyMove, FactStatus, PlaybookBrand, PlaybookChannel } from "@/lib/schemas";
 import { ResearchForm } from "./research-form";
+import { CopyMoveButton } from "./copy-move-button";
 
-export default async function PlaybookPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ c?: string }>;
-}) {
+const KIND: Record<PlaybookBrand["turningPoints"][number]["kind"], { icon: string; label: string }> = {
+  start: { icon: "🌱", label: "Start" },
+  product: { icon: "⭐", label: "Product" },
+  milestone: { icon: "🏁", label: "Milestone" },
+  channel: { icon: "📣", label: "Breakout channel" },
+  pricing: { icon: "🏷️", label: "Pricing" },
+  packaging: { icon: "🎁", label: "Packaging" },
+  community: { icon: "🤝", label: "Community" },
+  influencer: { icon: "🎤", label: "Face / creators" },
+  funding: { icon: "💰", label: "Money" },
+  retail: { icon: "🏪", label: "Shops" },
+  mistake: { icon: "⚠️", label: "Mistake / setback" },
+};
+
+const MOVE_ICON: Record<CopyMove["type"], string> = {
+  post: "📸",
+  offer: "🏷️",
+  whatsapp: "💬",
+  packaging: "🎁",
+  community: "🤝",
+  listing: "🛒",
+};
+
+const MONO = ["bg-brand", "bg-accent", "bg-ok", "bg-foreground"];
+
+export default async function PlaybookPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
   const user = await requireUser();
-  const category = (await searchParams).c ?? user.onboarding.category;
-  const book = await getPlaybook(category);
+  const requested = (await searchParams).c;
+  // ?c= is a shelf key (bakery) or free text (pickles). Default: the owner's own category, then product.
+  const shelf = requested ? libraryEntry(requested) : null;
+  const text = requested ?? user.onboarding.category;
+  const book =
+    shelf?.book ??
+    resolvePlaybook(text, await getPlaybook(text)) ??
+    (requested ? null : (matchLibrary(user.onboarding.product)?.book ?? null));
+  const category = book?.category ?? text;
+  const activeKey = book?.mode === "curated" ? PLAYBOOK_LIBRARY.find((e) => e.book === book)?.key : undefined;
+  // What the "hand to agent" action uses to find this playbook again.
+  const lookup = activeKey ?? text;
   const mode = aiMode();
 
+  const autopilot = await getAutopilot(user.id);
+  const owner = ownerSnapshot(user, autopilot.publishing.connections);
+  const rows = book && book.brands.length ? compareWithOwner(book, owner) : [];
+  const behind = rows.filter((r) => !r.ok).length;
+  const moves = book?.brands.reduce((n, b) => n + b.copyThis.length, 0) ?? 0;
+  const points = book?.brands.reduce((n, b) => n + b.turningPoints.length, 0) ?? 0;
+
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-3xl font-bold">📚 Brand Playbooks</h1>
-        <p className="mt-1 text-muted">
-          How the biggest brands in your category grew, what they got wrong, and what you can copy this week.
-        </p>
-      </header>
-
-      <ResearchForm defaultCategory={category} cost={COSTS.playbookNewCategory} hasBook={!!book} />
-
-      {!book ? (
-        <div className="card p-10 text-center text-muted">
-          <p className="text-4xl">🔍</p>
-          <p className="mt-3">
-            No playbook for &ldquo;{category}&rdquo; yet. Research it once and it&apos;s saved for everyone.
-            {mode === "mock" && " (In mock mode, try “spices”.)"}
+    <div className="space-y-8 pb-10">
+      {/* HERO */}
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#7c2d12] via-brand to-[#ea580c] p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-accent/30 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-white/10 blur-3xl" />
+        <div className="relative">
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/70">📚 Brand Playbooks</p>
+          <h1 className="mt-3 max-w-3xl font-display text-2xl font-bold leading-tight sm:text-4xl">
+            {book && book.brands.length ? book.headline : "How small Indian brands became big ones"}
+          </h1>
+          <p className="mt-3 max-w-2xl text-sm text-white/85 sm:text-base">
+            Real growth stories in <strong>{book?.category ?? category}</strong>: the turning points with numbers, why each one
+            worked, and moves you can copy this week with ₹0–₹5,000.
           </p>
+
+          <nav className="no-scrollbar -mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Categories">
+            {[...PLAYBOOK_LIBRARY].sort((a, b) => Number(b.key === activeKey) - Number(a.key === activeKey)).map((e) => (
+              <Link
+                key={e.key}
+                href={`/playbook?c=${e.key}`}
+                className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                  activeKey === e.key ? "bg-white text-brand shadow" : "bg-white/15 text-white hover:bg-white/25"
+                }`}
+              >
+                {e.emoji} {e.label}
+              </Link>
+            ))}
+          </nav>
+
+          {book && book.brands.length > 0 && (
+            <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <HeroStat value={String(book.brands.length)} label="brands studied" />
+              <HeroStat value={String(points)} label="turning points" />
+              <HeroStat value={String(moves)} label="moves to copy" />
+              <a href="#compare" className="rounded-2xl bg-white/15 p-3 transition hover:bg-white/25">
+                <p className="font-display text-2xl font-bold">{behind}/5</p>
+                <p className="text-xs text-white/80">gaps vs winners →</p>
+              </a>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {!book || book.brands.length === 0 ? (
+        <div className="card p-8 text-center">
+          <p className="text-4xl">🔍</p>
+          <p className="mt-3 font-semibold">No growth stories for &ldquo;{category}&rdquo; yet.</p>
+          <p className="mt-1 text-sm text-muted">
+            {mode === "mock"
+              ? "Pick one of the shelves above, or switch on live AI to research any category with web search."
+              : "Research it once with live web search and it's saved for everyone."}
+          </p>
+          <div className="mx-auto mt-5 max-w-xl text-left">
+            <ResearchForm defaultCategory={text} cost={COSTS.playbookNewCategory} mode={mode} live={false} />
+          </div>
         </div>
       ) : (
         <>
-          <p className="rounded-lg bg-brand-soft px-3 py-2 text-xs text-muted">
-            ⚠️ Written from public information to help you learn. Check important facts before quoting them.
-          </p>
+          <TrustBar mode={book.mode} researchedAt={book.researchedAt} />
 
-          {book.brands.map((b) => (
-            <article key={b.name} className="card overflow-hidden">
-              <div className="border-b border-line bg-brand-soft/60 p-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="font-display text-2xl font-bold">{b.name}</h2>
-                  <span className="text-sm text-muted">
-                    Founded {b.founded} · {b.origin}
-                  </span>
+          {/* Brand quick nav */}
+          <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-2 sm:px-0 2xl:grid-cols-4">
+            {book.brands.map((b, i) => (
+              <a
+                key={b.name}
+                href={`#${slug(b.name)}`}
+                className="card group w-64 shrink-0 snap-start p-4 transition hover:-translate-y-0.5 hover:shadow-md sm:w-auto"
+              >
+                <div className="flex items-center gap-3">
+                  <Mono name={b.name} i={i} />
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{b.name}</p>
+                    <p className="text-xs text-muted">
+                      {b.founded} · {b.origin.split(",")[0].split("(")[0].trim()}
+                    </p>
+                  </div>
                 </div>
-                <p className="mt-1 text-sm">{b.oneLiner}</p>
-              </div>
+                <p className="mt-3 text-sm leading-snug text-foreground/80">{b.tagline}</p>
+              </a>
+            ))}
+          </div>
 
-              <div className="p-5">
-                <h3 className="text-sm font-semibold text-muted">The journey</h3>
-                <ol className="relative mt-3 space-y-4 border-l-2 border-accent/50 pl-5">
-                  {b.timeline.map((t, i) => (
-                    <li key={i} className="relative">
-                      <span className="absolute -left-[27px] top-1 h-3 w-3 rounded-full bg-accent" />
-                      <p className="text-xs font-bold text-brand">{t.when}</p>
-                      <p className="text-sm">{t.event}</p>
-                    </li>
-                  ))}
-                </ol>
-
-                <div className="mt-6 grid gap-4 md:grid-cols-3">
-                  <Column title="✅ What they did right" items={b.didRight} tone="ok" />
-                  <Column title="⚠️ Mistakes & lessons" items={b.mistakes} tone="bad" />
-                  <Column title="🎯 Copy this for your brand" items={b.copyThis} tone="brand" />
-                </div>
-              </div>
-            </article>
+          {book.brands.map((b, i) => (
+            <BrandCard key={b.name} brand={b} i={i} category={lookup} />
           ))}
 
-          <section className="card p-5">
-            <h2 className="font-semibold">🧠 What all the winners have in common</h2>
-            <ol className="mt-3 grid gap-3 sm:grid-cols-2">
+          <Comparison rows={rows} owner={owner} brands={book.brands} />
+
+          <section>
+            <SectionTitle kicker="The pattern" title="What every winner here did" />
+            <ol className="mt-4 grid gap-3 sm:grid-cols-2">
               {book.patterns.map((p, i) => (
-                <li key={p} className="flex gap-3 rounded-xl bg-brand-soft p-4 text-sm">
-                  <span className="font-display text-2xl font-bold text-brand">{i + 1}</span>
-                  {p}
+                <li key={p.title} className="card flex gap-4 p-5">
+                  <span className="font-display text-4xl font-bold leading-none text-brand/25">{String(i + 1).padStart(2, "0")}</span>
+                  <div>
+                    <p className="font-semibold">{p.title}</p>
+                    <p className="mt-1 text-sm text-muted">{p.detail}</p>
+                  </div>
                 </li>
               ))}
             </ol>
+          </section>
+
+          <section className="card p-5">
+            <h2 className="font-semibold">Research another category</h2>
+            <div className="mt-3">
+              <ResearchForm
+                defaultCategory={text}
+                cost={COSTS.playbookNewCategory}
+                mode={mode}
+                live={book.mode === "live"}
+              />
+            </div>
           </section>
         </>
       )}
@@ -89,16 +191,359 @@ export default async function PlaybookPage({
   );
 }
 
-function Column({ title, items, tone }: { title: string; items: string[]; tone: "ok" | "bad" | "brand" }) {
-  const bg = { ok: "bg-ok/10", bad: "bg-red-50", brand: "bg-brand-soft" }[tone];
+// ---------- owner snapshot ----------
+
+function ownerSnapshot(user: User, connections: { key: string; status: string }[]): OwnerSnapshot {
+  const connected = new Set(connections.filter((c) => c.status === "connected").map((c) => c.key));
+  const channels: PlaybookChannel[] = [];
+  if (connected.has("instagram") || user.checklist.insta) channels.push("instagram");
+  if (connected.has("whatsapp") || user.checklist.whatsapp) channels.push("whatsapp");
+  const kit = user.brandKit;
+  return {
+    name: user.chosenName || user.onboarding.businessName || "You",
+    positioning: user.profile?.usp ?? null,
+    priceBand: user.profile?.pricePosition ?? guessPriceBand(user.onboarding.priceRange),
+    pricePoint: user.onboarding.priceRange || null,
+    channels,
+    story: user.onboarding.story?.trim() || null,
+    visualStyle: kit
+      ? `${kit.palette
+          .slice(0, 3)
+          .map((p) => p.name)
+          .join(", ")} · ${kit.fonts.heading} + ${kit.fonts.body}`
+      : null,
+  };
+}
+
+// ---------- pieces ----------
+
+function slug(s: string) {
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
+
+function HeroStat({ value, label }: { value: string; label: string }) {
   return (
-    <div className={`rounded-xl p-4 ${bg}`}>
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm">
-        {items.map((x) => (
-          <li key={x}>{x}</li>
-        ))}
-      </ul>
+    <div className="rounded-2xl bg-white/15 p-3">
+      <p className="font-display text-2xl font-bold">{value}</p>
+      <p className="text-xs text-white/80">{label}</p>
     </div>
+  );
+}
+
+function Mono({ name, i, size = "md" }: { name: string; i: number; size?: "md" | "lg" }) {
+  const dim = size === "lg" ? "h-14 w-14 text-2xl" : "h-10 w-10 text-lg";
+  return (
+    <span className={`${dim} ${MONO[i % MONO.length]} grid shrink-0 place-items-center rounded-2xl font-display font-bold text-white shadow-sm`}>
+      {name.replace(/^The /, "")[0]}
+    </span>
+  );
+}
+
+function SectionTitle({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) {
+  return (
+    <div>
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand">{kicker}</p>
+      <h2 className="mt-1 font-display text-2xl font-bold sm:text-3xl">{title}</h2>
+      {sub && <p className="mt-1 text-sm text-muted">{sub}</p>}
+    </div>
+  );
+}
+
+function TrustBar({ mode, researchedAt }: { mode: "curated" | "live"; researchedAt: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-line bg-surface px-4 py-3 text-xs text-muted">
+      <span className="font-semibold text-foreground">
+        {mode === "live" ? "🔎 Live web research" : "📖 Curated & source-checked"} · {researchedAt}
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <StatusMark status="verified" /> in a linked source
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <StatusMark status="approx" /> approximate
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <StatusMark status="unverified" /> sources disagree
+      </span>
+      <span>Copy-this moves are our advice, not the brand&apos;s.</span>
+    </div>
+  );
+}
+
+function StatusMark({ status }: { status: FactStatus }) {
+  if (status === "verified")
+    return (
+      <span title="Stated in a linked source" className="inline-grid h-4 w-4 place-items-center rounded-full bg-ok/15 text-[10px] font-bold text-ok">
+        ✓
+      </span>
+    );
+  if (status === "approx")
+    return (
+      <span title="Approximate: rounded or sources differ slightly" className="inline-grid h-4 w-4 place-items-center rounded-full bg-accent/20 text-[10px] font-bold text-[#8a6a00]">
+        ≈
+      </span>
+    );
+  return (
+    <span title="Not confirmed: sources disagree" className="inline-grid h-4 w-4 place-items-center rounded-full bg-red-100 text-[10px] font-bold text-red-700">
+      ?
+    </span>
+  );
+}
+
+function Refs({ ids, brand }: { ids: string[]; brand: PlaybookBrand }) {
+  const refs = ids
+    .map((id) => ({ id, n: brand.sources.findIndex((s) => s.id === id) + 1 }))
+    .filter((r) => r.n > 0);
+  if (!refs.length) return null;
+  return (
+    <span className="ml-1 inline-flex gap-0.5 align-super font-sans text-[10px] font-normal">
+      {refs.map((r) => (
+        <a key={r.id} href={brand.sources[r.n - 1].url} target="_blank" rel="noreferrer" className="text-brand hover:underline">
+          [{r.n}]
+        </a>
+      ))}
+    </span>
+  );
+}
+
+function BrandCard({ brand: b, i, category }: { brand: PlaybookBrand; i: number; category: string }) {
+  return (
+    <article id={slug(b.name)} className="card scroll-mt-6 overflow-hidden shadow-sm">
+      {/* Header */}
+      <header className="border-b border-line bg-gradient-to-r from-brand-soft to-surface p-5 sm:p-6">
+        <div className="flex items-start gap-4">
+          <Mono name={b.name} i={i} size="lg" />
+          <div className="min-w-0 flex-1">
+            <h2 className="font-display text-2xl font-bold sm:text-3xl">{b.name}</h2>
+            <p className="mt-0.5 text-xs text-muted">
+              Founded {b.founded} · {b.origin} · {b.founders}
+            </p>
+            <p className="mt-2 hidden text-base font-medium leading-snug sm:block">{b.tagline}</p>
+          </div>
+        </div>
+        <p className="mt-3 text-base font-medium leading-snug sm:hidden">{b.tagline}</p>
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+          {b.stats.map((s) => (
+            <div key={s.label} className="rounded-xl border border-line bg-surface px-3 py-2">
+              <p className="text-[11px] uppercase leading-tight tracking-wide text-muted">{s.label}</p>
+              <p className="mt-0.5 flex flex-wrap items-center gap-1.5 font-display text-lg font-bold">
+                {s.value} <StatusMark status={s.status} />
+                <Refs ids={s.sourceIds} brand={b} />
+              </p>
+            </div>
+          ))}
+        </div>
+      </header>
+
+      <div className="p-5 sm:p-6">
+        <blockquote className="rounded-2xl border-l-4 border-accent bg-accent/10 px-4 py-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-[#8a6a00]">Why it worked</p>
+          <p className="mt-1 font-medium">{b.whyItWorked}</p>
+        </blockquote>
+
+        <div className="mt-6 grid gap-6 xl:grid-cols-[1.15fr_1fr]">
+          {/* Timeline */}
+          <div>
+            <h3 className="text-sm font-semibold text-muted">Turning points</h3>
+            <ol className="mt-4 space-y-0">
+              {b.turningPoints.map((t, k) => {
+                const isMistake = t.kind === "mistake";
+                return (
+                  <li key={k} className="relative flex gap-3 pb-5 last:pb-0">
+                    {k < b.turningPoints.length - 1 && <span className="absolute left-[17px] top-9 h-[calc(100%-2rem)] w-px bg-line" />}
+                    <span
+                      className={`relative z-10 grid h-9 w-9 shrink-0 place-items-center rounded-full border text-base ${
+                        isMistake ? "border-red-200 bg-red-50" : "border-line bg-brand-soft"
+                      }`}
+                    >
+                      {KIND[t.kind].icon}
+                    </span>
+                    <div className="min-w-0 flex-1 pt-0.5">
+                      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                        <span className="font-bold text-brand">{t.when}</span>
+                        <span className={`rounded-full px-2 py-0.5 ${isMistake ? "bg-red-50 text-red-700" : "bg-background text-muted"}`}>
+                          {KIND[t.kind].label}
+                        </span>
+                      </p>
+                      <p className="mt-1 font-semibold leading-snug">
+                        {t.title}
+                        <Refs ids={t.sourceIds} brand={b} />
+                      </p>
+                      <p className="mt-0.5 text-sm text-muted">{t.detail}</p>
+                      {t.figure && (
+                        <span className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-foreground px-2.5 py-1 text-xs font-semibold text-white">
+                          {t.figure}
+                          {t.status !== "verified" && (
+                            <span className="font-normal text-white/70">{t.status === "approx" ? "≈ approx" : "? unconfirmed"}</span>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          </div>
+
+          {/* Copy this */}
+          <div className="space-y-4">
+            <div className="rounded-2xl bg-gradient-to-br from-[#7c2d12] to-brand p-5 text-white shadow-md">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/70">Copy this for your shop</p>
+              <p className="mt-1 font-display text-xl font-bold">This week, with ₹0–₹5,000</p>
+              <ul className="mt-4 space-y-3">
+                {b.copyThis.map((m, k) => (
+                  <li key={k} className="rounded-xl bg-white/10 p-3.5 backdrop-blur">
+                    <p className="flex items-start gap-2 font-semibold leading-snug">
+                      <span>{MOVE_ICON[m.type]}</span>
+                      {m.title}
+                    </p>
+                    <p className="mt-1.5 text-sm text-white/85">{m.how}</p>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex gap-1.5 text-[11px]">
+                        <span className="rounded-full bg-white/15 px-2 py-0.5">💸 {m.cost}</span>
+                        <span className="rounded-full bg-white/15 px-2 py-0.5">⏱ {m.time}</span>
+                      </div>
+                      <CopyMoveButton category={category} brand={b.name} index={k} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {b.dontCopy.length > 0 && (
+              <div className="rounded-2xl border border-dashed border-red-300 bg-red-50/60 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-red-700">Don&apos;t copy</p>
+                <ul className="mt-2 space-y-2">
+                  {b.dontCopy.map((d) => (
+                    <li key={d.what} className="text-sm">
+                      <span className="font-semibold">✕ {d.what}.</span> <span className="text-muted">{d.why}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {b.sources.length > 0 ? (
+          <footer className="mt-6 border-t border-line pt-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">Sources</p>
+            <ol className="mt-1.5 flex flex-col gap-1 text-xs sm:flex-row sm:flex-wrap sm:gap-x-4">
+              {b.sources.map((s, k) => (
+                <li key={s.id}>
+                  <a href={s.url} target="_blank" rel="noreferrer" className="text-muted hover:text-brand hover:underline">
+                    [{k + 1}] {s.title} ↗
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </footer>
+        ) : (
+          <p className="mt-6 border-t border-line pt-4 text-xs text-muted">⚠️ No sources could be confirmed for this brand. Treat every number as unverified.</p>
+        )}
+      </div>
+    </article>
+  );
+}
+
+function Comparison({ rows, owner, brands }: { rows: ComparisonRow[]; owner: OwnerSnapshot; brands: PlaybookBrand[] }) {
+  const usage = channelUsage({ brands } as Parameters<typeof channelUsage>[0]);
+  // Show what a tiny shop can act on first; big-money channels sink to the bottom.
+  usage.sort((a, b) => Number(LATER_CHANNELS.includes(a.channel)) - Number(LATER_CHANNELS.includes(b.channel)));
+  return (
+    <section id="compare" className="scroll-mt-6 space-y-4">
+      <SectionTitle
+        kicker="You vs the winners"
+        title={`Where ${owner.name} stands`}
+        sub="Your profile next to each brand on five things that drove their growth, with the one step that closes each gap."
+      />
+
+      <div className="space-y-3">
+        {rows.map((r) => (
+          <div key={r.key} className="card overflow-hidden">
+            <div className="grid gap-0 xl:grid-cols-[1fr_1.4fr_1.2fr]">
+              <div className={`p-4 ${r.ok ? "bg-ok/5" : "bg-red-50/60"}`}>
+                <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wide text-muted">
+                  <span className={`h-2 w-2 rounded-full ${r.ok ? "bg-ok" : "bg-red-500"}`} />
+                  {r.label} · You
+                </p>
+                <p className="mt-1 text-sm font-medium">{r.you}</p>
+              </div>
+              <div className="border-t border-line p-4 md:border-l md:border-t-0">
+                <ul className="space-y-1.5">
+                  {r.brands.map((b) => (
+                    <li key={b.name} className="text-sm leading-snug">
+                      <span className="font-semibold">{b.name}:</span> <span className="text-muted">{b.value}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="border-t border-line bg-brand-soft/50 p-4 md:border-l md:border-t-0">
+                <p className="text-sm">{r.gap}</p>
+                <p className="mt-2 text-sm font-semibold text-brand">
+                  → {r.firstStep}
+                  {r.href && (
+                    <Link href={r.href} className="ml-1 underline underline-offset-2">
+                      Do it
+                    </Link>
+                  )}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card p-4 sm:p-5">
+        <h3 className="font-semibold">Channel map</h3>
+        <p className="text-xs text-muted">Where each brand sells. Filled = they use it. “gap” = most winners use it and you can start it this week; “later” needs scale or big budgets.</p>
+        <div className="-mx-4 mt-3 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <table className="w-full min-w-[520px] text-sm">
+            <thead>
+              <tr className="text-left text-xs text-muted">
+                <th className="py-2 pr-3 font-medium">Channel</th>
+                {brands.map((b) => (
+                  <th key={b.name} className="px-2 py-2 text-center font-medium">
+                    {b.name.replace(/^The /, "").split(" ")[0]}
+                  </th>
+                ))}
+                <th className="px-2 py-2 text-center font-semibold text-brand">You</th>
+              </tr>
+            </thead>
+            <tbody>
+              {usage.map((u) => {
+                const you = owner.channels.includes(u.channel);
+                return (
+                  <tr key={u.channel} className="border-t border-line">
+                    <td className="py-2 pr-3">{CHANNEL_LABEL[u.channel]}</td>
+                    {brands.map((b, i) => (
+                      <td key={b.name} className="px-2 py-2 text-center">
+                        {b.snapshot.channels.includes(u.channel) ? (
+                          <span className={`inline-block h-3.5 w-3.5 rounded-full ${MONO[i % MONO.length]}`} aria-label="uses" />
+                        ) : (
+                          <span className="inline-block h-3.5 w-3.5 rounded-full border border-line" aria-label="doesn't use" />
+                        )}
+                      </td>
+                    ))}
+                    <td className="px-2 py-2 text-center">
+                      {you ? (
+                        <span className="text-ok">✓</span>
+                      ) : u.channel === "instagram" || u.channel === "whatsapp" ? (
+                        <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-medium text-white">start</span>
+                      ) : isChannelGap(u.channel, u.usedBy.length, owner.channels) ? (
+                        <span className="rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-medium text-red-700">gap</span>
+                      ) : LATER_CHANNELS.includes(u.channel) ? (
+                        <span className="text-[11px] text-muted">later</span>
+                      ) : (
+                        <span className="text-muted">–</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   );
 }
