@@ -37,6 +37,9 @@ export function PostCard({ post }: { post: CalendarPost }) {
       <p className="mt-2 text-xs text-brand">{post.hashtags.join(" ")}</p>
       <div className="mt-3 flex items-center justify-between border-t border-line pt-3 text-xs text-muted">
         <span>⏰ Post at {post.bestTime}</span>
+        <a href={`/publishing/compose?day=${post.day}`} className="font-semibold text-brand underline">
+          Post this
+        </a>
         <button
           className="font-semibold text-brand"
           onClick={async () => {

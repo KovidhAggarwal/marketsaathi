@@ -13,6 +13,7 @@ import { fastForward, runAgentNow } from "./scheduler";
 import { watchOnce } from "./watchman";
 import { deliverPending } from "@/lib/meta/deliver";
 import { refreshDueTokens } from "@/lib/meta/refresh";
+import { fanOutDue, publishChannel } from "./composer";
 
 // What each job type does. Handlers are thin: the real work lives in the modules they call.
 // A handler throws to fail (the queue retries with backoff), or returns { state: "skipped" }.
@@ -104,9 +105,13 @@ export const HANDLERS: Record<JobType, JobHandler> = {
 
   async publish(job) {
     const id = biz(job);
+    // One composer post on one channel (its own retries and dead-letter).
+    if ((job.payload as { postId?: string })?.postId) return { result: await publishChannel(job) };
+    // Clock sweep: composer posts fan out into channel jobs; the agent's own posts publish inline.
+    const fanned = await fanOutDue(id);
     const pub = await runTool(id, TOOL.publishDuePosts);
     const metrics = await runTool(id, TOOL.collectMetrics);
-    return { result: { publish: pub.summary, metrics: metrics.summary } };
+    return { result: { fanned, publish: pub.summary, metrics: metrics.summary } };
   },
 
   /** An owner click from the web app (see src/agent/owner.ts). */

@@ -343,6 +343,28 @@ function deliverBroadcast(st: AutopilotState, b: Broadcast, now: Date, text = b.
   return recipients.length;
 }
 
+/**
+ * The owner's own WhatsApp broadcast from the composer: every opted-in contact, sent now (the owner wrote it,
+ * so no approval). Demo contacts only get simulated messages; real delivery needs a connected number.
+ */
+export function sendOwnerBroadcast(st: AutopilotState, text: string, now: Date): { broadcastId: string; sent: number } {
+  seedPastCustomers(st.crm, now);
+  const b: Broadcast = {
+    id: randomUUID(),
+    createdAt: now.toISOString(),
+    text,
+    contactIds: st.crm.contacts.filter((c) => c.optedIn).map((c) => c.id),
+    status: "awaiting_approval", // deliverBroadcast marks it sent
+  };
+  st.crm.broadcasts.unshift(b);
+  return { broadcastId: b.id, sent: deliverBroadcast(st, b, now, text) };
+}
+
+/** Opted-in contacts a composer broadcast would reach (for the cost line). */
+export function optedInCount(st: AutopilotState) {
+  return st.crm.contacts.filter((c) => c.optedIn).length;
+}
+
 async function broadcastOffer(ctx: AgentContext, input: { campaignId?: string }): Promise<ToolResult> {
   const now = ctx.now;
   const businessName = ctx.user.chosenName || ctx.user.onboarding.businessName || "Hamari dukaan";

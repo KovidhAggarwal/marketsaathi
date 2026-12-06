@@ -192,6 +192,7 @@ the whole submission if its reviewer cannot get into the app, so ship a **review
 | Comments, DMs, WhatsApp replies and templates | `src/connectors/meta-messaging.ts`, `whatsapp-cloud.ts`, delivery in `src/lib/meta/deliver.ts` |
 | Ads within budget caps | existing `src/agent/tools/ads.ts` + `meta-marketing.ts` with per-business credentials |
 | Webhooks with signature check and id → business mapping, enqueueing `inbound` jobs | `/api/webhooks/meta`, `/api/webhooks/whatsapp`, `src/lib/meta/webhooks.ts` |
+| One-click composer: write once, tick channels, preview + checks per channel, post now / schedule / best time; one `publish` job per channel with its own status and Retry | `/publishing/compose`, `src/agent/composer.ts`, `src/lib/publishing/composer-rules.ts` (see §10) |
 | Owner control | Agent Settings mode decides what the agent does alone vs asks first. Every connect, refresh, inbound and delivery is in the Live Feed. |
 
 Mode: `META_MODE=mock` (default) or `live` (needs the env vars in `.env.example`). In mock mode the practice
@@ -246,3 +247,44 @@ webhook routes accept practice events signed with a local secret.
 6. Tap **Connect with Facebook** and press Continue, then **Connect WhatsApp** and type the OTP Meta sends.
 
 Everything after that (posting, replying, boosting within the caps) is the agent's job.
+
+---
+
+## 10. One-click composer: where one post can and cannot go
+
+The owner writes a post once on `/publishing/compose` (photo, carousel, Reel/video or story), ticks
+channels, checks one preview per channel, and presses **Post now**, **Schedule** or **Best time**. No Meta
+Business Suite needed. Facts checked on 6 Dec 2026:
+
+| Channel tick | What happens | Limits we check before queueing |
+|---|---|---|
+| Facebook Page | `POST /{page-id}/photos`, `/feed`, `/videos` or Reels/story upload | ~480 chars before "See more" (warn), at most 3 hashtags in the suggested caption |
+| Instagram feed / Reel / story (same tick; the post kind decides) | Container + `media_publish` | Professional account linked to a Page; **JPEG only**; feed ratio 4:5 to 1.91:1; Reels/stories 9:16 (warn); carousel 2–10; caption 2,200 chars; 30 hashtags; **100 API posts per 24 h** (carousel = 1), see §3 |
+| Google Business Profile | `POST .../localPosts` with `summary` + `media[{mediaFormat: PHOTO}]` ([Posts data](https://developers.google.com/my-business/content/posts-data)) | **Photo posts only** (no Reel, story or carousel); 1,500 chars; hashtags dropped |
+| WhatsApp | **Not a status post.** A broadcast to opted-in customers, shown with its cost | ₹0.8631 per delivered marketing message in India (§4), charged by Meta; 1,024-char media caption |
+
+**Jobs and statuses.** Each ticked channel is its own `publish` job with payload `{postId, channel}` and
+idempotency key `publish:<postId>:<channel>:<slot>`. A failure retries with backoff (4 tries), then the job
+goes to the dead-letter state and the channel shows **failed** with a **Retry** button (a fresh job with a
+new key). The post shows one badge per channel (scheduled / queued / retrying / posted / failed) on Posts &
+Ads, the Content Calendar and the Live Feed. Scheduled posts are picked up by the clock's publish sweep, which
+fans them out into channel jobs. To practise failures locally: `SIM_PUBLISH_FAIL=google`.
+
+**Approval.** Owner-written posts publish straight away (the owner already approved by pressing the button).
+Posts the agent writes still follow the Agent Settings mode.
+
+### What no app can post to (shown in the composer too)
+
+- **Personal Facebook profiles.** The [permissions reference](https://developers.facebook.com/docs/permissions)
+  has no `publish_actions` or `user_posts` any more; the only publishing permission left for users,
+  `publish_video`, covers live video. Apps post to **Pages** only.
+- **Facebook Groups.** `publish_to_groups` and `groups_access_member_info` were deprecated in v19.0 and removed
+  from all versions on **22 April 2024**
+  ([v19.0 changelog](https://developers.facebook.com/docs/graph-api/changelog/version19.0)).
+- **Facebook Marketplace.** No public listing API (§5); the Connections page has a copy-and-open helper.
+- **WhatsApp Status.** No API to post a Status; only Status *ads* through the Marketing API (§6). We offer a
+  broadcast to opted-in customers instead.
+- **Personal Instagram accounts.** Publishing needs a professional (Business or Creator) account, and on the
+  Facebook Login path it must be linked to a Facebook Page
+  ([IG content publishing](https://developers.facebook.com/documentation/instagram-platform/content-publishing)).
+

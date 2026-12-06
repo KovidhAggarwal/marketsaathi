@@ -119,6 +119,25 @@ export type Post = {
   publishedAt?: string;
   externalIds?: Partial<Record<Channel, string>>;
   metrics?: PostMetrics;
+  /** Who made it. "owner" = written in the composer (publishes without approval). Absent = agent. */
+  origin?: "owner" | "agent";
+  /** Per-channel caption tweaks from the composer (falls back to caption + hashtags). */
+  captions?: Partial<Record<Channel, string>>;
+  /** Composer posts: one status per channel; each channel is its own `publish` job. */
+  channelPublish?: Partial<Record<Channel, ChannelPublish>>;
+};
+
+export type ChannelPublishStatus = "scheduled" | "queued" | "retrying" | "posted" | "failed";
+
+export type ChannelPublish = {
+  status: ChannelPublishStatus;
+  externalId?: string;
+  error?: string;
+  attempts?: number;
+  /** Last change (ISO, agent clock). */
+  at?: string;
+  /** WhatsApp broadcast: how many opted-in customers got it. */
+  sent?: number;
 };
 
 export type CoreSlice = {

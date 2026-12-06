@@ -9,6 +9,9 @@ import { Badge, BudgetBar, PostCard, Stat } from "@/components/publishing/bits";
 import { formatIst, istDayKey, istMonthKey } from "@/connectors/ist";
 import { spentInMonthInr, spentOnDayInr } from "@/agent/tools/ads";
 import { runStep, scheduleAnyway } from "./actions";
+import { retryChannelAction } from "./compose/actions";
+import { ChannelStatuses, hasPendingChannels } from "@/components/publishing/ChannelStatuses";
+import { AutoRefresh } from "@/components/publishing/compose/AutoRefresh";
 
 function dayLabel(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
@@ -24,6 +27,7 @@ export default async function PublishingPage() {
   const isVideo = (p: Post) => p.kind === "reel" || videoIds.has(p.mediaIds[0]);
   const notes = new Map((s.publishing.postNotes ?? []).filter((n) => n.open).map((n) => [n.postId, n.note]));
 
+  const failed = posts.filter((p) => p.status === "failed" && p.channelPublish);
   const upcoming = posts
     .filter((p) => p.status === "scheduled" || p.status === "awaiting_approval")
     .sort((a, b) => (a.scheduledFor ?? "").localeCompare(b.scheduledFor ?? ""));
@@ -47,8 +51,14 @@ export default async function PublishingPage() {
 
   return (
     <div className="space-y-8">
+      <AutoRefresh active={hasPendingChannels(posts)} />
       <header className="space-y-1">
-        <h1 className="font-display text-3xl font-bold">📢 Posts &amp; Ads</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-3xl font-bold">📢 Posts &amp; Ads</h1>
+          <Link href="/publishing/compose" className="btn btn-primary">
+            ✍️ New post (all channels)
+          </Link>
+        </div>
         <p className="text-muted">What your agent has planned, what went out, how it&apos;s doing, and every rupee spent on ads.</p>
         {!anyConnected && (
           <p className="text-sm">
@@ -83,13 +93,28 @@ export default async function PublishingPage() {
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {list.map((p) => (
-                  <PostCard key={p.id} post={p} isVideo={isVideo(p)} />
+                  <PostCard key={p.id} post={p} isVideo={isVideo(p)}>
+                    <ChannelStatuses post={p} retry={retryChannelAction} />
+                  </PostCard>
                 ))}
               </div>
             </div>
           ))
         )}
       </section>
+
+      {failed.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xl font-semibold">⚠️ Didn&apos;t go out</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {failed.map((p) => (
+              <PostCard key={p.id} post={p} isVideo={isVideo(p)}>
+                <ChannelStatuses post={p} retry={retryChannelAction} />
+              </PostCard>
+            ))}
+          </div>
+        </section>
+      )}
 
       {drafts.length > 0 && (
         <section className="space-y-3">
@@ -115,7 +140,9 @@ export default async function PublishingPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {published.map((p) => (
-              <PostCard key={p.id} post={p} isVideo={isVideo(p)} />
+              <PostCard key={p.id} post={p} isVideo={isVideo(p)}>
+                <ChannelStatuses post={p} retry={retryChannelAction} />
+              </PostCard>
             ))}
           </div>
         )}

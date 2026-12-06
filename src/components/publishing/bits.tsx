@@ -82,7 +82,8 @@ export function PostCard({
         </span>
       </div>
       <p className="line-clamp-3 text-sm">{post.caption}</p>
-      <p className="text-xs text-muted">{post.channels.map((c) => CH[c]).join(" · ")}</p>
+      {!post.channelPublish && <p className="text-xs text-muted">{post.channels.map((c) => CH[c]).join(" · ")}</p>}
+      {post.origin === "owner" && <p className="text-[11px] text-muted">✍️ Written by you</p>}
       {m && (
         <dl className="grid grid-cols-5 gap-1 rounded-lg bg-brand-soft/60 p-2 text-center text-xs">
           {(

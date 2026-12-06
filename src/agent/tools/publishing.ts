@@ -233,6 +233,7 @@ const publishDuePosts: AgentTool<typeof publishInput> = {
     const due = ctx.state.core.posts.filter(
       (p) =>
         p.status === "scheduled" &&
+        !p.channelPublish && // composer posts publish one job per channel (src/agent/composer.ts)
         isSocialPost(p) &&
         p.scheduledFor &&
         new Date(p.scheduledFor).getTime() <= ctx.now.getTime(),

@@ -98,6 +98,9 @@ export class SimulatedConnector implements PlatformConnector {
   readonly simulated = true;
 
   async publishPost(req: PublishRequest): Promise<PublishResult> {
+    // Practice failures, to see retries and the Retry button: SIM_PUBLISH_FAIL=google,facebook
+    if ((process.env.SIM_PUBLISH_FAIL ?? "").split(",").map((s) => s.trim()).includes(req.channel))
+      throw new Error(`Practice failure on ${req.channel} (SIM_PUBLISH_FAIL is set)`);
     const code = CHANNEL_CODE[req.channel];
     const id = `sim_${code}_${Math.floor(seeded(req.postId, req.channel) * 1e12)
       .toString()
