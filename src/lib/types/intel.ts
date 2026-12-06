@@ -11,24 +11,106 @@ export type Insight = {
   url?: string;
 };
 
+// ---- seo-reports owns GoogleProfile and WeeklyReport (and their helper types below) ----
+
+export type GbpReview = {
+  id: string;
+  author: string;
+  rating: number; // 1-5
+  text: string;
+  at: string;
+  language?: "en" | "hinglish";
+  reply?: string; // published reply
+  repliedAt?: string;
+  draftReply?: string; // waiting for the owner's OK
+  flagged?: boolean; // low rating: owner should call/WhatsApp the customer
+  ownerSkipped?: boolean; // owner declined the drafted reply: don't redraft
+};
+
+export type GbpPost = {
+  id: string;
+  kind: "offer" | "update";
+  title: string;
+  text: string;
+  offer?: string;
+  campaignId?: string;
+  status: "awaiting_approval" | "published" | "rejected";
+  createdAt: string;
+  publishedAt?: string;
+  ownerNote?: string;
+};
+
+export type GbpSpecialHours = { date: string; label: string; hours: string };
+
+export type GbpStats = { views: number; calls: number; directions: number; websiteClicks: number; updatedAt: string };
+
 export type GoogleProfile = {
+  simulated: boolean; // true until a real Google Business Profile is connected
+  name: string;
+  category: string;
+  city: string;
+  phone?: string;
+  website?: string;
   hours: string;
   description: string;
+  attributes: string[]; // e.g. "Home delivery", "Women-owned"
+  photoCount: number;
+  specialHours: GbpSpecialHours[];
+  posts: GbpPost[]; // newest first
   lastPostAt?: string;
   rating: number;
   reviewCount: number;
-  reviews: { id: string; author: string; rating: number; text: string; at: string; reply?: string }[];
+  reviews: GbpReview[]; // newest first
+  lastReviewCheckAt?: string;
+  pausedUntil?: string; // owner said no to a profile update: don't propose fixes again before this
+  stats: GbpStats; // running totals since the profile was connected
+  createdAt: string;
+};
+
+export type WeeklyReportMetrics = {
+  reach: number;
+  messages: number;
+  orders: number;
+  adSpendInr: number;
+  newContacts: number;
+  revenueInr: number;
+  postsPublished: number;
+  likes: number;
+  hotLeads: number;
+  adCapInr: number; // daily cap x 7: the most the agent was allowed to spend
+  adMonthlyCapInr: number;
+  gbpViews: number;
+  gbpCalls: number;
+  gbpDirections: number;
+  newReviews: number;
+  avgRating: number;
+};
+
+/** Running totals at report time, so next week's report can work out "this week" deltas. */
+export type WeeklyReportTotals = {
+  adSpendInr: number;
+  orders: number;
+  revenueInr: number;
+  gbpViews: number;
+  gbpCalls: number;
+  gbpDirections: number;
 };
 
 export type WeeklyReport = {
   id: string;
-  weekStart: string; // YYYY-MM-DD
+  weekStart: string; // YYYY-MM-DD (Monday, IST)
+  weekEnd?: string; // YYYY-MM-DD (Sunday, IST)
   createdAt: string;
   headline: string;
-  metrics: { reach: number; messages: number; orders: number; adSpendInr: number; newContacts: number };
+  metrics: WeeklyReportMetrics;
+  totals?: WeeklyReportTotals;
+  topPosts?: { id: string; caption: string; reach: number }[];
+  dailyReach?: { day: string; reach: number }[]; // Mon..Sun
   wins: string[];
   learnings: string[];
   nextWeekPlan: string[];
+  source?: "mock" | "live";
+  sentToWhatsAppAt?: string;
 };
 
 export type IntelSlice = {
