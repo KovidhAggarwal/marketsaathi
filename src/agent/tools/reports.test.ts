@@ -110,7 +110,7 @@ describe("reports: weekly_report", () => {
     });
     expect(r.topPosts?.[0].caption).toBe("Diwali box reel");
     expect(r.dailyReach?.[1].reach).toBe(2000);
-    expect(r.headline).toMatch(/2,500 people/);
+    expect(r.headline).toBe("2,500 people saw Simran's Masale, 2 messaged you and 1 order came in (₹599) this week.");
     expect(r.learnings.join(" ")).toMatch(/Reels reached 4\.0×/);
     expect(r.nextWeekPlan[0]).toMatch(/Diwali Gift Box/);
     expect(r.wins.join(" ")).toMatch(/₹800 of your ₹2,100/);

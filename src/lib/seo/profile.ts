@@ -96,7 +96,7 @@ export function completeness(p: GoogleProfile, state: AutopilotState, now: Date)
     { key: "basics", label: "Name and category", done: !!p.name && !!p.category, weight: 10, fixBy: "agent", tip: "Shows up correctly in Google search and Maps." },
     { key: "hours", label: "Opening hours", done: !!p.hours, weight: 10, fixBy: "agent", tip: "People check hours before calling or visiting." },
     { key: "description", label: "Business description", done: p.description.length >= 80, weight: 15, fixBy: "agent", tip: "A short story with what you sell and where helps you appear in more searches." },
-    { key: "phone", label: "Phone / WhatsApp number", done: !!p.phone, weight: 10, fixBy: "owner", tip: "Add your number in Settings so customers can call you straight from Google." },
+    { key: "phone", label: "Phone / WhatsApp number", done: !!p.phone, weight: 10, fixBy: "owner", tip: "Customers can call you straight from Google. Share your WhatsApp number with the agent." },
     { key: "website", label: "Link to your shop or Instagram", done: !!p.website, weight: 10, fixBy: igHandle ? "agent" : "owner", tip: igHandle ? "The agent will link your Instagram page." : "Connect Instagram so the agent can link it here." },
     { key: "attributes", label: "Highlights (delivery, women-owned…)", done: p.attributes.length >= 3, weight: 10, fixBy: "agent", tip: "Little badges that make you stand out next to bigger shops." },
     { key: "photos", label: "At least 5 real photos", done: p.photoCount >= 5, weight: 10, fixBy: photosAvailable >= 5 ? "agent" : "owner", tip: photosAvailable >= 5 ? "The agent will add your uploaded product photos." : "Upload 5 real photos of your products or kitchen in Content." },
@@ -133,7 +133,9 @@ export function mockDescription(user: User): string {
   const o = user.onboarding;
   const name = businessName(user);
   const story = o.story ? ` ${o.story.trim().replace(/\.?$/, ".")}` : "";
-  const usp = user.profile?.usp ? ` ${user.profile.usp.trim().replace(/\.?$/, ".")}` : "";
+  const rawUsp = user.profile?.usp?.trim() ?? "";
+  const overlaps = !!o.story && rawUsp.includes(o.story.trim().slice(0, 20));
+  const usp = rawUsp && !overlaps ? ` ${rawUsp.replace(/\.?$/, ".")}` : "";
   return `${name}: ${o.product} from ${o.city}.${story}${usp} Order on WhatsApp for home delivery, or call us for bulk and gifting orders.`.slice(0, 750);
 }
 

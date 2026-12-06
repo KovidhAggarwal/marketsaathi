@@ -159,9 +159,9 @@ export function mockNarrative(d: ReportData, state: AutopilotState, user: User, 
   const parts: string[] = [];
   if (m.reach) parts.push(`${fmt(m.reach)} people saw ${name}`);
   if (m.messages) parts.push(`${fmt(m.messages)} messaged you`);
-  if (m.orders) parts.push(`${fmt(m.orders)} orders came in (${inr(m.revenueInr)})`);
+  if (m.orders) parts.push(`${fmt(m.orders)} order${m.orders > 1 ? "s" : ""} came in (${inr(m.revenueInr)})`);
   const headline = parts.length
-    ? `${parts.join(", ").replace(/, ([^,]*)$/, " and $1")} this week.`
+    ? `${parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0]} this week.`
     : m.gbpViews
       ? `${fmt(m.gbpViews)} people found you on Google this week: next, let's get your posts going.`
       : "A quiet week. Let's get your first posts out so customers can find you.";

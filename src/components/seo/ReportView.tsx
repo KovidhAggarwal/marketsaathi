@@ -33,9 +33,11 @@ export function ReportView({ report: r }: { report: WeeklyReport }) {
           {days.some((d) => d.reach > 0) ? (
             <div className="flex h-40 items-end gap-2">
               {days.map((d) => (
-                <div key={d.day} className="flex flex-1 flex-col items-center gap-1">
+                <div key={d.day} className="flex h-full flex-1 flex-col items-center gap-1">
                   <span className="text-[10px] text-muted">{d.reach ? fmt(d.reach) : ""}</span>
-                  <div className="w-full rounded-t-md bg-brand" style={{ height: `${Math.max(3, (d.reach / maxDay) * 100)}%`, opacity: d.reach ? 1 : 0.15 }} />
+                  <div className="flex w-full flex-1 items-end">
+                    <div className="w-full rounded-t-md bg-brand" style={{ height: `${Math.max(3, (d.reach / maxDay) * 100)}%`, opacity: d.reach ? 1 : 0.15 }} />
+                  </div>
                   <span className="text-xs text-muted">{weekdayShort(d.day)}</span>
                 </div>
               ))}
