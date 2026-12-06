@@ -119,9 +119,9 @@ export default async function CalendarPage() {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="card p-4 text-center">
-      <p className="text-2xl font-bold text-brand">{value}</p>
-      <p className="text-xs text-muted">{label}</p>
+    <div className="card p-4 sm:p-5">
+      <p className="text-[13px] font-medium text-muted">{label}</p>
+      <p className="tabular mt-2 font-display text-[1.75rem] font-semibold leading-none text-foreground">{value}</p>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { ActivityKind, ActivityStatus, AutopilotMode, TaskType } from "@/lib/types/core";
+import type { IconName } from "@/components/ui/Icon";
 
 // Deterministic formatting (same output on server and browser, always India time).
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -22,38 +23,40 @@ export function formatTime(iso: string): string {
   return `${h % 12 || 12}:${m} ${h < 12 ? "am" : "pm"}`;
 }
 
-export const KIND_STYLE: Record<ActivityKind, { icon: string; label: string; cls: string }> = {
-  research: { icon: "🔎", label: "Research", cls: "bg-sky-100 text-sky-800" },
-  idea: { icon: "💡", label: "Idea", cls: "bg-amber-100 text-amber-800" },
-  content: { icon: "📸", label: "Content", cls: "bg-fuchsia-100 text-fuchsia-800" },
-  post: { icon: "📢", label: "Post", cls: "bg-orange-100 text-orange-800" },
-  reply: { icon: "💬", label: "Reply", cls: "bg-emerald-100 text-emerald-800" },
-  seo: { icon: "📍", label: "Google", cls: "bg-lime-100 text-lime-800" },
-  crm: { icon: "🤝", label: "Customers", cls: "bg-teal-100 text-teal-800" },
-  ads: { icon: "💸", label: "Ads", cls: "bg-rose-100 text-rose-800" },
-  report: { icon: "📊", label: "Report", cls: "bg-indigo-100 text-indigo-800" },
-  system: { icon: "🤖", label: "Agent", cls: "bg-stone-100 text-stone-700" },
+// Visual style per activity kind. `ic` is the line icon used in the app; `icon` (emoji) stays for plain-text
+// places like WhatsApp messages. Colours are deliberately quiet: one neutral chip, the icon carries meaning.
+export const KIND_STYLE: Record<ActivityKind, { icon: string; ic: IconName; label: string; cls: string }> = {
+  research: { icon: "🔎", ic: "search", label: "Research", cls: "badge" },
+  idea: { icon: "💡", ic: "bulb", label: "Idea", cls: "badge" },
+  content: { icon: "📸", ic: "camera", label: "Content", cls: "badge" },
+  post: { icon: "📢", ic: "megaphone", label: "Post", cls: "badge" },
+  reply: { icon: "💬", ic: "chat", label: "Reply", cls: "badge" },
+  seo: { icon: "📍", ic: "pin", label: "Google", cls: "badge" },
+  crm: { icon: "🤝", ic: "users", label: "Customers", cls: "badge" },
+  ads: { icon: "💸", ic: "rupee", label: "Ads", cls: "badge" },
+  report: { icon: "📊", ic: "chart", label: "Report", cls: "badge" },
+  system: { icon: "🤖", ic: "sparkle", label: "Agent", cls: "badge" },
 };
 
 export const STATUS_STYLE: Record<ActivityStatus, { icon: string; label: string; cls: string }> = {
-  done: { icon: "✓", label: "Done", cls: "bg-ok text-white" },
-  running: { icon: "", label: "Working", cls: "bg-brand text-white" },
-  waiting: { icon: "✋", label: "Needs you", cls: "bg-accent text-white" },
-  failed: { icon: "!", label: "Problem", cls: "bg-red-600 text-white" },
+  done: { icon: "✓", label: "Done", cls: "bg-ok-soft text-ok" },
+  running: { icon: "", label: "Working", cls: "bg-brand-soft text-brand" },
+  waiting: { icon: "✋", label: "Needs you", cls: "bg-accent-soft text-accent" },
+  failed: { icon: "!", label: "Problem", cls: "bg-danger-soft text-danger" },
 };
 
 export const MODE_BADGE: Record<AutopilotMode, { label: string; cls: string }> = {
-  approve_all: { label: "Ask me first", cls: "bg-brand-soft text-brand" },
-  auto_posts: { label: "Auto posts", cls: "bg-amber-100 text-amber-800" },
-  full_auto: { label: "Full autopilot", cls: "bg-emerald-100 text-emerald-800" },
+  approve_all: { label: "Ask me first", cls: "badge badge-brand" },
+  auto_posts: { label: "Auto posts", cls: "badge badge-warn" },
+  full_auto: { label: "Full autopilot", cls: "badge badge-ok" },
 };
 
-export const TASK_LABEL: Record<TaskType, { icon: string; label: string }> = {
-  choose_campaign: { icon: "💡", label: "Pick a campaign" },
-  upload_media: { icon: "📸", label: "Photos & clips needed" },
-  approve_post: { icon: "📢", label: "Approve a post" },
-  approve_ad: { icon: "💸", label: "Approve an ad" },
-  approve_reply: { icon: "💬", label: "Approve a reply" },
-  approve_broadcast: { icon: "📣", label: "Approve a WhatsApp message" },
-  approve_gbp_update: { icon: "📍", label: "Approve a Google update" },
+export const TASK_LABEL: Record<TaskType, { icon: string; ic: IconName; label: string }> = {
+  choose_campaign: { icon: "💡", ic: "bulb", label: "Pick a campaign" },
+  upload_media: { icon: "📸", ic: "camera", label: "Photos & clips needed" },
+  approve_post: { icon: "📢", ic: "megaphone", label: "Approve a post" },
+  approve_ad: { icon: "💸", ic: "rupee", label: "Approve an ad" },
+  approve_reply: { icon: "💬", ic: "chat", label: "Approve a reply" },
+  approve_broadcast: { icon: "📣", ic: "whatsapp", label: "Approve a WhatsApp message" },
+  approve_gbp_update: { icon: "📍", ic: "pin", label: "Approve a Google update" },
 };

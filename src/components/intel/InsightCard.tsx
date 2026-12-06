@@ -1,4 +1,17 @@
 import type { Insight } from "@/lib/types/intel";
+import { Icon, type IconName } from "@/components/ui/Icon";
+
+const LINE_ICON: Record<Insight["source"], IconName> = {
+  festival: "flame",
+  trend: "trend",
+  competitor: "users",
+  news: "book",
+  performance: "chart",
+  local_event: "pin",
+  weather: "globe",
+  sports: "star",
+  shopping: "cart",
+};
 
 const SOURCE: Record<Insight["source"], { icon: string; label: string }> = {
   festival: { icon: "🪔", label: "Festival" },
@@ -13,9 +26,9 @@ const SOURCE: Record<Insight["source"], { icon: string; label: string }> = {
 };
 
 const RELEVANCE: Record<Insight["relevance"], string> = {
-  high: "bg-brand text-white",
-  medium: "bg-accent/20 text-foreground",
-  low: "bg-line text-muted",
+  high: "badge badge-brand",
+  medium: "badge badge-warn",
+  low: "badge",
 };
 
 export const SOURCE_META = SOURCE;
@@ -23,33 +36,38 @@ export const SOURCE_META = SOURCE;
 export function InsightCard({ insight }: { insight: Insight }) {
   const s = SOURCE[insight.source];
   return (
-    <article className="card flex flex-col p-4">
+    <article className="card flex flex-col p-5">
       <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="font-semibold text-muted">
-          {s.icon} {s.label}
+        <span className="inline-flex items-center gap-1.5 font-semibold text-ink-2">
+          <span className="flex h-6 w-6 items-center justify-center rounded-md bg-surface-2 text-ink-2">
+            <Icon name={LINE_ICON[insight.source] ?? "sparkle"} size={13} />
+          </span>
+          {s.label}
         </span>
-        <span className={`rounded-full px-2 py-0.5 font-semibold ${RELEVANCE[insight.relevance]}`}>
+        <span className={RELEVANCE[insight.relevance]}>
           {insight.relevance === "high" ? "Act now" : insight.relevance === "medium" ? "Worth a look" : "For later"}
         </span>
         {insight.simulated && (
           <span
-            className="rounded-full border border-dashed border-muted px-2 py-0.5 text-muted"
+            className="badge badge-outline"
             title="Example signal: real search and competitor data will appear once those connections are live."
           >
             Example data
           </span>
         )}
       </div>
-      <h3 className="mt-2 font-semibold">{insight.title}</h3>
-      <p className="mt-1 text-sm text-muted">{insight.detail}</p>
+      <h3 className="mt-3 font-semibold leading-snug text-foreground">{insight.title}</h3>
+      <p className="mt-1 text-sm leading-relaxed text-muted">{insight.detail}</p>
       {insight.suggestion && (
-        <p className="mt-3 rounded-lg bg-brand-soft px-3 py-2 text-sm">
-          <span className="font-semibold text-brand">Idea: </span>
+        <p className="mt-4 flex gap-2 rounded-xl bg-surface-2/70 px-3 py-2.5 text-sm leading-relaxed text-ink-2">
+          <Icon name="bulb" size={15} className="mt-0.5 shrink-0 text-accent" />
+          <span>
           {insight.suggestion}
+          </span>
         </p>
       )}
       {insight.url && (
-        <a href={insight.url} target="_blank" rel="noreferrer" className="mt-2 text-xs text-brand underline">
+        <a href={insight.url} target="_blank" rel="noreferrer" className="link mt-2 self-start text-xs">
           Source
         </a>
       )}

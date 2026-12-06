@@ -3,18 +3,21 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import type { WatchStatus } from "@/agent/watch-status";
 import { planForMoment } from "@/app/(app)/autopilot/actions";
+import { Icon, type IconName } from "@/components/ui/Icon";
 
-const ICON: Record<string, string> = {
-  festival: "🪔",
-  local_event: "📍",
-  weather: "🌦️",
-  sports: "🏏",
-  shopping: "🛍️",
-  trend: "📈",
-  competitor: "🏪",
-  news: "📰",
-  performance: "📊",
+const ICON: Record<string, IconName> = {
+  festival: "flame",
+  local_event: "pin",
+  weather: "globe",
+  sports: "star",
+  shopping: "cart",
+  trend: "trend",
+  competitor: "users",
+  news: "book",
+  performance: "chart",
 };
+
+const VISIBLE = 3;
 
 function ago(iso: string | undefined, nowMs: number) {
   if (!iso) return "not yet";
@@ -43,6 +46,7 @@ export function WatchmanPanel({ initial }: { initial: WatchStatus }) {
   const [msg, setMsg] = useState<{ id: string; text: string; ok: boolean } | null>(null);
   const [checking, startCheck] = useTransition();
   const [planning, startPlan] = useTransition();
+  const [showAll, setShowAll] = useState(false);
 
   const refresh = useCallback(async () => {
     const res = await fetch("/api/agent/watch", { cache: "no-store" });
@@ -74,59 +78,99 @@ export function WatchmanPanel({ initial }: { initial: WatchStatus }) {
 
   return (
     <section className="card overflow-hidden">
-      <div className="flex flex-wrap items-center gap-3 bg-[#1f1b3a] px-4 py-3 text-white">
-        <span className="relative flex h-3 w-3">
-          {st.on && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />}
-          <span className={`relative inline-flex h-3 w-3 rounded-full ${st.on ? "bg-green-400" : "bg-gray-400"}`} />
+      <div className="relative flex flex-col gap-4 overflow-hidden bg-foreground px-5 py-5 text-white sm:flex-row sm:items-center sm:px-6">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 -top-24 h-64 w-64 rounded-full bg-[radial-gradient(circle,rgba(246,178,60,0.28),transparent_65%)]"
+        />
+        <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/15">
+          <Icon name="moon" size={20} className="text-[#f6c86a]" />
+          <span className="absolute -right-0.5 -top-0.5 flex h-3 w-3">
+            {st.on && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-70" />}
+            <span className={`relative inline-flex h-3 w-3 rounded-full ring-2 ring-foreground ${st.on ? "bg-emerald-400" : "bg-white/40"}`} />
+          </span>
         </span>
-        <div className="min-w-0 flex-1">
-          <p className="font-semibold">🌙 Night Watchman {st.on ? "is on" : st.paused ? "is resting (autopilot paused)" : "is starting"}</p>
-          <p className="text-xs text-white/70">
-            Watching {st.city || "your area"} day and night: festivals, local events, weather, matches, salary week, sales
-            {" · "}last check {ago(st.lastCheckAt, nowMs)}
+        <div className="relative min-w-0 flex-1">
+          <p className="font-display text-lg font-semibold tracking-[-0.02em]">
+            Night Watchman {st.on ? "is on" : st.paused ? "is resting" : "is starting"}
+            {!st.on && st.paused && <span className="ml-2 text-sm font-normal text-white/60">(autopilot paused)</span>}
+          </p>
+          <p className="mt-0.5 text-[13px] leading-relaxed text-white/65">
+            Watching {st.city || "your area"} day and night: festivals, local events, weather, matches, salary week, sales.
+          </p>
+          <p className="tabular mt-1.5 text-xs text-white/45">
+            Last check {ago(st.lastCheckAt, nowMs)}
             {st.on && ` · next ${inMin(st.nextCheckAt, nowMs)}`}
             {st.checks > 0 && ` · ${st.checks} checks so far`}
           </p>
         </div>
-        <button className="shrink-0 rounded-lg border border-white/40 px-3 py-2 text-sm font-semibold text-white hover:bg-white/10 disabled:opacity-50" onClick={checkNow} disabled={checking || st.paused}>
-          {checking ? "Checking…" : "🔦 Check now"}
+        <button
+          className="relative inline-flex shrink-0 items-center justify-center gap-2 rounded-[0.7rem] bg-white px-4 py-2.5 text-sm font-semibold text-foreground shadow-sm transition-colors hover:bg-white/90 disabled:opacity-50"
+          onClick={checkNow}
+          disabled={checking || st.paused}
+        >
+          <Icon name="search" size={15} />
+          {checking ? "Checking…" : "Check now"}
         </button>
       </div>
 
-      {msg?.id === "check" && <p className={`px-4 pt-3 text-sm ${msg.ok ? "text-ok" : "text-red-600"}`}>{msg.text}</p>}
+      {msg?.id === "check" && (
+        <p className={`border-b border-line px-5 py-3 text-sm sm:px-6 ${msg.ok ? "text-ok" : "text-danger"}`}>{msg.text}</p>
+      )}
 
-      <div className="p-4">
-        <h3 className="text-sm font-semibold text-muted">Coming up around you</h3>
+      <div className="px-5 py-4 sm:px-6">
+        <p className="eyebrow">Coming up around you</p>
         {st.upcoming.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">Nothing yet. The first check runs a few seconds after the server starts, or tap Check now.</p>
+          <p className="mt-3 text-sm text-muted">Nothing yet. The first check runs a few seconds after the server starts, or tap Check now.</p>
         ) : (
           <ul className="mt-2 divide-y divide-line">
-            {st.upcoming.map((u) => (
-              <li key={u.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start">
-                <span className="w-20 shrink-0 text-xs font-semibold text-brand">{whenLabel(u.daysAway)}</span>
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">
-                    {ICON[u.source] ?? "•"} {u.title}
-                    {u.simulated && (
-                      <span className="ml-2 rounded-full border border-dashed border-muted px-2 py-0.5 text-[11px] text-muted" title="Example signal until live data is switched on">
-                        example
-                      </span>
+            {(showAll ? st.upcoming : st.upcoming.slice(0, VISIBLE)).map((u) => (
+              <li key={u.id} className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:gap-4">
+                <div className="flex min-w-0 flex-1 gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-ink-2" aria-hidden="true">
+                    <Icon name={ICON[u.source] ?? "sparkle"} size={17} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="mb-1 flex flex-wrap items-center gap-1.5">
+                      <span className={`badge ${u.daysAway === undefined || u.daysAway <= 0 ? "badge-brand" : ""}`}>{whenLabel(u.daysAway)}</span>
+                      {u.simulated && (
+                        <span className="badge badge-outline" title="Example signal until live data is switched on">
+                          example
+                        </span>
+                      )}
+                    </div>
+                    <p className="font-medium leading-snug text-foreground">{u.title}</p>
+                    {u.suggestion && (
+                      <p className="mt-1 flex gap-1.5 text-sm leading-relaxed text-muted">
+                        <Icon name="bulb" size={15} className="mt-0.5 shrink-0 text-accent" />
+                        <span>{u.suggestion}</span>
+                      </p>
                     )}
-                  </p>
-                  {u.suggestion && <p className="mt-0.5 text-sm text-muted">💡 {u.suggestion}</p>}
-                  {u.url && (
-                    <a href={u.url} target="_blank" rel="noreferrer" className="text-xs text-brand underline">
-                      Source
-                    </a>
-                  )}
-                  {msg?.id === u.id && <p className={`mt-1 text-sm ${msg.ok ? "text-ok" : "text-red-600"}`}>{msg.text}</p>}
+                    {u.url && (
+                      <a href={u.url} target="_blank" rel="noreferrer" className="link mt-1 inline-block text-xs">
+                        Source
+                      </a>
+                    )}
+                    {msg?.id === u.id && <p className={`mt-2 text-sm ${msg.ok ? "text-ok" : "text-danger"}`}>{msg.text}</p>}
+                  </div>
                 </div>
-                <button className="btn btn-ghost shrink-0 text-sm" onClick={() => plan(u.id)} disabled={planning}>
-                  Plan for this
+                <button className="btn btn-ghost btn-sm shrink-0 self-start max-sm:ml-12" onClick={() => plan(u.id)} disabled={planning}>
+                  <Icon name="sparkle" size={14} /> Plan for this
                 </button>
               </li>
             ))}
           </ul>
+        )}
+        {st.upcoming.length > VISIBLE && (
+          <button
+            type="button"
+            className="btn btn-plain btn-sm mt-1 w-full"
+            onClick={() => setShowAll((v) => !v)}
+            aria-expanded={showAll}
+          >
+            {showAll ? "Show less" : `Show ${st.upcoming.length - VISIBLE} more`}
+            <Icon name="chevronDown" size={14} className={showAll ? "rotate-180" : ""} />
+          </button>
         )}
       </div>
     </section>

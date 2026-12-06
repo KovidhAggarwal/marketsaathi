@@ -9,9 +9,9 @@ export function FestivalRadar({ now, focus }: { now: Date; focus?: string }) {
     .filter((f) => f.days >= 0);
 
   return (
-    <section className="card p-5">
+    <section className="card p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-semibold">📅 Festival radar: next {WINDOW} days</h2>
+        <h2 className="text-base font-semibold tracking-[-0.01em] text-foreground">Festival radar: next {WINDOW} days</h2>
         <span className="text-xs text-muted">Start campaigns 2–3 weeks before</span>
       </div>
 
@@ -21,8 +21,8 @@ export function FestivalRadar({ now, focus }: { now: Date; focus?: string }) {
         <>
           {/* Timeline bar (hidden on very small screens, where the list below is enough). */}
           <div className="relative mt-5 hidden h-10 sm:block" aria-hidden>
-            <div className="absolute inset-x-0 top-4 h-1.5 rounded-full bg-brand-soft" />
-            <div className="absolute top-4 h-1.5 rounded-l-full bg-accent/60" style={{ left: 0, width: `${(21 / WINDOW) * 100}%` }} />
+            <div className="absolute inset-x-0 top-4 h-1.5 rounded-full bg-surface-2" />
+            <div className="absolute top-4 h-1.5 rounded-l-full bg-accent/40" style={{ left: 0, width: `${(21 / WINDOW) * 100}%` }} />
             <span className="absolute -top-1 left-0 text-[10px] font-semibold uppercase text-brand">Today</span>
             {items.map((f) => (
               <span
@@ -39,22 +39,22 @@ export function FestivalRadar({ now, focus }: { now: Date; focus?: string }) {
             {items.map((f) => (
               <li
                 key={f.date}
-                className={`flex gap-3 rounded-xl p-3 ${f.name === focus ? "bg-brand-soft ring-1 ring-brand/30" : "bg-background"}`}
+                className={`flex gap-3 rounded-xl p-3 ${f.name === focus ? "bg-brand-soft/70 ring-1 ring-brand/25" : "border border-line"}`}
               >
                 <div className="w-14 shrink-0 text-center">
-                  <p className="font-display text-2xl font-bold leading-none text-brand">{f.days}</p>
+                  <p className="tabular font-display text-2xl font-semibold leading-none text-foreground">{f.days}</p>
                   <p className="text-[10px] uppercase text-muted">{f.days === 1 ? "day" : "days"}</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="font-semibold">
+                  <p className="font-semibold text-foreground">
                     {f.name}
-                    {f.name === focus && <span className="ml-2 rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-white">Next campaign</span>}
+                    {f.name === focus && <span className="badge badge-brand ml-2 align-middle">Next campaign</span>}
                   </p>
                   <p className="text-xs text-muted">
                     {new Date(f.date + "T00:00:00").toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" })} · {f.regions}
                     {f.verify && " · date to verify"}
                   </p>
-                  <p className="mt-1 text-sm">{f.angle}</p>
+                  <p className="mt-1 text-sm leading-relaxed text-ink-2">{f.angle}</p>
                 </div>
               </li>
             ))}

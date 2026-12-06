@@ -1,6 +1,10 @@
 import { ActionButton } from "@/components/ActionButton";
 import { ReviewList } from "@/components/seo/ReviewList";
-import { Bar, SectionTitle, SimBadge, Stars, Stat } from "@/components/seo/parts";
+import { Bar, SectionTitle, SimBadge, Stars } from "@/components/seo/parts";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { StatTile } from "@/components/ui/StatTile";
+import { Icon } from "@/components/ui/Icon";
 import { completeness } from "@/lib/seo/profile";
 import { fmt, shortDate } from "@/lib/seo/format";
 import { istDate } from "@/lib/seo/time";
@@ -20,18 +24,20 @@ export default async function LocalSeoPage() {
   if (!g) {
     return (
       <div className="space-y-6">
-        <h1 className="font-display text-3xl font-bold">📍 Google &amp; Local</h1>
-        <div className="card space-y-4 p-8 text-center">
-          <p className="text-4xl">📍</p>
-          <p className="text-lg font-semibold">Get found on Google Maps and Search</p>
-          <p className="mx-auto max-w-md text-muted">
-            The agent keeps your Google Business Profile complete, posts your offers and festival hours, and replies to
-            every review. (Simulated until Google approves the app.)
-          </p>
-          <ActionButton action={updateGoogleNow} pendingText="Setting up…" className="flex flex-col items-center">
-            Set up my Google profile
-          </ActionButton>
-        </div>
+        <PageHeader eyebrow="Autopilot" title="Google & Local" />
+        <EmptyState
+          icon="pin"
+          tone="brand"
+          title="Get found on Google Maps and Search"
+          action={
+            <ActionButton action={updateGoogleNow} pendingText="Setting up…" className="flex flex-col items-center">
+              Set up my Google profile
+            </ActionButton>
+          }
+        >
+          The agent keeps your Google Business Profile complete, posts your offers and festival hours, and replies to every
+          review. (Simulated until Google approves the app.)
+        </EmptyState>
       </div>
     );
   }
@@ -44,28 +50,31 @@ export default async function LocalSeoPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-bold">📍 Google &amp; Local</h1>
-          <p className="text-muted">Your Google Business Profile, kept fresh by the agent.</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <ActionButton action={updateGoogleNow} variant="ghost" pendingText="Updating…">
-            Update profile now
-          </ActionButton>
-          <ActionButton action={checkReviewsNow} variant="ghost" pendingText="Checking…">
-            Check new reviews
-          </ActionButton>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Autopilot"
+        title="Google & Local"
+        description="Your Google Business Profile, kept fresh by the agent."
+        actions={
+          <>
+            <ActionButton action={updateGoogleNow} variant="ghost" pendingText="Updating…">
+              Update profile now
+            </ActionButton>
+            <ActionButton action={checkReviewsNow} variant="ghost" pendingText="Checking…">
+              Check new reviews
+            </ActionButton>
+          </>
+        }
+      />
 
       {tasks.length > 0 && (
         <section className="space-y-3">
           {tasks.map((t) => (
-            <div key={t.id} className="card border-accent bg-brand-soft p-4">
-              <p className="text-xs font-semibold uppercase tracking-wide text-brand">Waiting for your OK</p>
-              <p className="mt-1 font-semibold">{t.title}</p>
-              <p className="mt-2 whitespace-pre-line text-sm text-muted">{t.description}</p>
+            <div key={t.id} className="card p-5 ring-1 ring-accent/25 sm:p-6">
+              <span className="badge badge-warn">
+                <Icon name="hand" size={12} /> Waiting for your OK
+              </span>
+              <p className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-foreground">{t.title}</p>
+              <p className="mt-1.5 whitespace-pre-line text-sm leading-relaxed text-muted">{t.description}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <ActionButton action={answerGbpTask.bind(null, t.id, true)} pendingText="Posting…">
                   Approve
@@ -82,11 +91,11 @@ export default async function LocalSeoPage() {
       <div className="grid gap-4 lg:grid-cols-[1.3fr_1fr]">
         {/* Profile card */}
         <section className="card overflow-hidden">
-          <div className="h-20 bg-gradient-to-r from-brand to-accent" />
+          <div className="h-20 bg-[linear-gradient(120deg,#7a2a07,var(--brand)_45%,#f6b23c)]" />
           <div className="space-y-4 p-5">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div>
-                <h2 className="font-display text-2xl font-bold">{g.name}</h2>
+                <h2 className="font-display text-2xl font-semibold text-foreground">{g.name}</h2>
                 <p className="text-sm text-muted">
                   {g.category} · {g.city}
                 </p>
@@ -100,36 +109,36 @@ export default async function LocalSeoPage() {
 
             <div className="grid gap-3 text-sm sm:grid-cols-2">
               <div>
-                <p className="text-xs font-semibold text-muted">🕒 Hours</p>
+                <p className="flex items-center gap-1.5 text-xs font-medium text-muted"><Icon name="clock" size={13} /> Hours</p>
                 <p>{g.hours}</p>
                 {upcomingHours.length > 0 && (
                   <ul className="mt-1 space-y-0.5 text-xs">
                     {upcomingHours.map((h) => (
                       <li key={h.date} className="text-brand">
-                        🪔 {shortDate(h.date)} ({h.label}): {h.hours}
+                        {shortDate(h.date)} ({h.label}): {h.hours}
                       </li>
                     ))}
                   </ul>
                 )}
               </div>
               <div>
-                <p className="text-xs font-semibold text-muted">📞 Contact</p>
+                <p className="flex items-center gap-1.5 text-xs font-medium text-muted"><Icon name="phone" size={13} /> Contact</p>
                 <p>{g.phone ?? <span className="text-muted">No number yet</span>}</p>
                 {g.website && <p className="truncate text-brand">{g.website}</p>}
-                <p className="text-xs text-muted">📷 {g.photoCount} photo{g.photoCount === 1 ? "" : "s"}</p>
+                <p className="text-xs text-muted">{g.photoCount} photo{g.photoCount === 1 ? "" : "s"}</p>
               </div>
             </div>
 
             <div>
-              <p className="text-xs font-semibold text-muted">About</p>
+              <p className="text-xs font-medium text-muted">About</p>
               <p className="text-sm">{g.description || <span className="text-muted">No description yet. The agent will write one.</span>}</p>
             </div>
 
             {g.attributes.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {g.attributes.map((a) => (
-                  <span key={a} className="rounded-full border border-line px-2.5 py-0.5 text-xs">
-                    ✓ {a}
+                  <span key={a} className="badge badge-outline">
+                    <Icon name="check" size={11} strokeWidth={2.5} /> {a}
                   </span>
                 ))}
               </div>
@@ -138,18 +147,24 @@ export default async function LocalSeoPage() {
         </section>
 
         {/* Completeness */}
-        <section className="card space-y-4 p-5">
+        <section className="card space-y-4 p-5 sm:p-6">
           <div className="flex items-baseline justify-between">
             <SectionTitle>Profile strength</SectionTitle>
-            <span className="font-display text-3xl font-bold text-brand">{check.score}%</span>
+            <span className="tabular font-display text-3xl font-semibold text-foreground">{check.score}%</span>
           </div>
           <Bar value={check.score} max={100} tone={check.score >= 80 ? "ok" : "brand"} />
           <ul className="space-y-2">
             {check.items.map((i) => (
               <li key={i.key} className="flex gap-2 text-sm">
-                <span className={i.done ? "text-ok" : "text-muted"}>{i.done ? "✅" : "⬜"}</span>
+                <span
+                  className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${
+                    i.done ? "border-ok bg-ok text-white" : "border-line-strong bg-surface"
+                  }`}
+                >
+                  {i.done && <Icon name="check" size={11} strokeWidth={2.75} />}
+                </span>
                 <div>
-                  <p className={i.done ? "" : "font-medium"}>{i.label}</p>
+                  <p className={i.done ? "text-muted" : "font-medium text-foreground"}>{i.label}</p>
                   {!i.done && (
                     <p className="text-xs text-muted">
                       <span className={i.fixBy === "owner" ? "font-semibold text-brand" : "font-semibold text-ok"}>
@@ -169,10 +184,10 @@ export default async function LocalSeoPage() {
       <section className="space-y-3">
         <SectionTitle>People who found you on Google</SectionTitle>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat icon="👀" label="Profile views" value={fmt(g.stats.views)} />
-          <Stat icon="📞" label="Calls" value={fmt(g.stats.calls)} />
-          <Stat icon="🧭" label="Direction requests" value={fmt(g.stats.directions)} />
-          <Stat icon="🔗" label="Link clicks" value={fmt(g.stats.websiteClicks)} />
+          <StatTile icon="eye" label="Profile views" value={fmt(g.stats.views)} />
+          <StatTile icon="phone" label="Calls" value={fmt(g.stats.calls)} />
+          <StatTile icon="pin" label="Direction requests" value={fmt(g.stats.directions)} />
+          <StatTile icon="arrowUpRight" label="Link clicks" value={fmt(g.stats.websiteClicks)} />
         </div>
         <p className="text-xs text-muted">Totals since the agent took over. Every new Google post brings more views.</p>
       </section>
@@ -182,23 +197,23 @@ export default async function LocalSeoPage() {
         <section className="space-y-3">
           <SectionTitle>Google posts</SectionTitle>
           {g.posts.length === 0 ? (
-            <p className="card p-6 text-center text-muted">No Google posts yet. The agent posts your festival offers here.</p>
+            <p className="card-quiet px-5 py-6 text-sm text-muted">No Google posts yet. The agent posts your festival offers here.</p>
           ) : (
             <ul className="space-y-3">
               {g.posts.map((p) => (
-                <li key={p.id} className="card p-4">
+                <li key={p.id} className="card p-4 sm:p-5">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-semibold">{p.title}</p>
+                    <p className="font-semibold text-foreground">{p.title}</p>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-xs ${
-                        p.status === "published" ? "bg-green-50 text-ok" : p.status === "rejected" ? "bg-gray-100 text-muted" : "bg-brand-soft text-brand"
+                      className={`badge ${
+                        p.status === "published" ? "badge-ok" : p.status === "rejected" ? "badge-outline" : "badge-warn"
                       }`}
                     >
                       {p.status === "published" ? `Live · ${shortDate(p.publishedAt!)}` : p.status === "rejected" ? "Skipped" : "Waiting for OK"}
                     </span>
                   </div>
-                  {p.offer && <p className="mt-1 text-sm font-medium text-brand">🏷️ {p.offer}</p>}
-                  <p className="mt-1 text-sm text-muted">{p.text}</p>
+                  {p.offer && <p className="mt-2"><span className="badge badge-brand">Offer: {p.offer}</span></p>}
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{p.text}</p>
                 </li>
               ))}
             </ul>
@@ -209,7 +224,7 @@ export default async function LocalSeoPage() {
         <section className="space-y-3">
           <div className="flex items-baseline justify-between">
             <SectionTitle>Reviews</SectionTitle>
-            {flagged > 0 && <span className="text-xs font-medium text-red-700">{flagged} need your attention</span>}
+            {flagged > 0 && <span className="badge badge-danger">{flagged} need your attention</span>}
           </div>
           <ReviewList reviews={g.reviews} />
         </section>
