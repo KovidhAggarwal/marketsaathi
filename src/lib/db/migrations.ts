@@ -314,7 +314,18 @@ CREATE TABLE inbound_refs (
 CREATE INDEX inbound_refs_sender_idx ON inbound_refs (business_id, channel, sender_id, received_at DESC);
 `;
 
+// Marketing School: lesson progress + Marketing Coach chat, one row per business.
+const SCHOOL = `
+CREATE TABLE school_state (
+  business_id  text PRIMARY KEY REFERENCES businesses(id) ON DELETE CASCADE,
+  progress     jsonb NOT NULL DEFAULT '{}'::jsonb,  -- lessonId -> LessonProgress
+  chat         jsonb NOT NULL DEFAULT '[]'::jsonb,  -- last MAX_STORED_MESSAGES coach messages
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
+`;
+
 export const MIGRATIONS: Migration[] = [
   { id: "0001_init", sql: INIT },
   { id: "0002_meta_connect", sql: META_CONNECT },
+  { id: "0003_school", sql: SCHOOL },
 ];

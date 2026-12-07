@@ -32,6 +32,7 @@ export const COSTS = {
   calendar: 20,
   playbookNewCategory: 15, // first time anyone researches a category
   playbookCached: 0, // already researched: costs nothing to show again
+  coachMessage: 1, // one Marketing Coach reply (lessons themselves are free)
 } as const;
 
 export type CostKey = keyof typeof COSTS;

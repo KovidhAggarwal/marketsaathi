@@ -4,6 +4,7 @@ import type { TaskStatus } from "@/lib/types/core";
 import { TOOL, type ToolName, type ToolResult } from "./contract";
 import { isAgentRunning, type RunOutcome } from "./scheduler";
 import type { WatchResult } from "./watchman";
+import type { CoachMessage } from "@/lib/school/store";
 
 /**
  * OWNER CLICKS -> JOBS. The web app never does agent/AI/media work itself: it enqueues a job and
@@ -76,6 +77,13 @@ export async function ownerWatchNow(userId: string): Promise<WatchResult> {
   const d = await dispatch<WatchResult>("wake_business", userId, { manual: true }, { waitMs: 60_000 });
   if (d.status === "done") return d.result;
   return { ok: false, summary: d.summary, alerts: [] };
+}
+
+/** One Marketing Coach turn, run by a worker: returns the whole chat after the reply. */
+export async function ownerCoachTurn(userId: string, text: string, lessonId?: string): Promise<{ ok: true; chat: CoachMessage[] } | { ok: false; error: string }> {
+  const d = await dispatch<CoachMessage[]>("owner_action", userId, { kind: "coach", text, lessonId }, { waitMs: 90_000 });
+  if (d.status === "done") return { ok: true, chat: d.result };
+  return { ok: false, error: d.summary };
 }
 
 export { getJob };

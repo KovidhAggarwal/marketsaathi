@@ -91,6 +91,13 @@ export const playbooks = pgTable("playbooks", {
   updatedAt: tz("updated_at").notNull().defaultNow(),
 });
 
+export const schoolState = pgTable("school_state", {
+  businessId: text("business_id").primaryKey(),
+  progress: jsonb("progress").notNull().default({}),
+  chat: jsonb("chat").notNull().default([]),
+  updatedAt: tz("updated_at").notNull().defaultNow(),
+});
+
 export const autopilotSettings = pgTable("autopilot_settings", {
   businessId: text("business_id").primaryKey(),
   mode: text("mode").notNull().default("approve_all"),

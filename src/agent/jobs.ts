@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import { coachTurn } from "@/lib/school/service";
 import { db } from "@/lib/db/client";
 import { localISODate } from "@/lib/festivals";
 import type { JobRow, JobType } from "@/lib/jobs/queue";
@@ -47,6 +48,7 @@ const OwnerActionPayload = z.discriminatedUnion("kind", [
     choiceId: z.string().optional(),
     ownerNote: z.string().optional(),
   }),
+  z.object({ kind: z.literal("coach"), text: z.string(), lessonId: z.string().optional() }),
 ]);
 
 export const InboundPayload = z.object({
@@ -118,6 +120,11 @@ export const HANDLERS: Record<JobType, JobHandler> = {
   async owner_action(job) {
     const p = OwnerActionPayload.parse(job.payload);
     const id = biz(job);
+    if (p.kind === "coach") {
+      // Marketing Coach reply: charges credits and stores both messages (src/lib/school/service.ts).
+      const chat = await coachTurn(id, p.text, p.lessonId);
+      return { result: chat, aiCalls: 1 };
+    }
     const r =
       p.kind === "tool"
         ? await runTool(id, p.name as ToolName, p.input ?? {})

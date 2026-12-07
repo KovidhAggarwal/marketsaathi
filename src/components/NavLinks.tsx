@@ -30,6 +30,7 @@ const GROUPS: { title: string; links: { href: string; label: string; icon: IconN
       { href: "/dashboard", label: "Brand Profile", icon: "home" },
       { href: "/brand-kit", label: "Brand Kit", icon: "palette" },
       { href: "/playbook", label: "Brand Playbooks", icon: "book" },
+      { href: "/school", label: "Marketing School", icon: "school" },
       { href: "/calendar", label: "Content Calendar", icon: "calendar" },
       { href: "/guides", label: "Setup Guides", icon: "phone" },
       { href: "/credits", label: "Credits & Plan", icon: "coin" },
