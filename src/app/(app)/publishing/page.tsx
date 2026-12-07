@@ -12,6 +12,16 @@ import { runStep, scheduleAnyway } from "./actions";
 import { retryChannelAction } from "./compose/actions";
 import { ChannelStatuses, hasPendingChannels } from "@/components/publishing/ChannelStatuses";
 import { AutoRefresh } from "@/components/publishing/compose/AutoRefresh";
+import { ButtonLink, EmptyState, Icon, PageHeader, SectionHeader, type IconName } from "@/components/ui";
+
+function SectionTitle({ icon, children }: { icon: IconName; children: React.ReactNode }) {
+  return (
+    <span className="flex items-center gap-2">
+      <Icon name={icon} size={17} className="text-subtle" />
+      {children}
+    </span>
+  );
+}
 
 function dayLabel(iso: string) {
   return new Date(iso).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
@@ -52,24 +62,28 @@ export default async function PublishingPage() {
   return (
     <div className="space-y-8">
       <AutoRefresh active={hasPendingChannels(posts)} />
-      <header className="space-y-1">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-3xl font-bold">📢 Posts &amp; Ads</h1>
-          <Link href="/publishing/compose" className="btn btn-primary">
-            ✍️ New post (all channels)
-          </Link>
-        </div>
-        <p className="text-muted">What your agent has planned, what went out, how it&apos;s doing, and every rupee spent on ads.</p>
-        {!anyConnected && (
-          <p className="text-sm">
+      <PageHeader
+        eyebrow="Autopilot"
+        title="Posts & Ads"
+        description="What your agent has planned, what went out, how it's doing, and every rupee spent on ads."
+        actions={
+          <ButtonLink href="/publishing/compose" variant="primary" icon="edit">
+            New post (all channels)
+          </ButtonLink>
+        }
+      />
+      {!anyConnected && (
+        <p className="card-quiet flex items-center gap-2 px-4 py-3 text-sm text-ink-2">
+          <Icon name="plug" size={16} className="shrink-0 text-subtle" />
+          <span>
             Posting is simulated for now.{" "}
-            <Link href="/connections" className="font-semibold text-brand underline">
+            <Link href="/connections" className="link">
               Connect your accounts
             </Link>{" "}
             to see them here.
-          </p>
-        )}
-      </header>
+          </span>
+        </p>
+      )}
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Stat label="Posted" value={published.length} />
@@ -79,16 +93,15 @@ export default async function PublishingPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">🗓️ Coming up</h2>
+        <SectionHeader title={<SectionTitle icon="calendar">Coming up</SectionTitle>} className="mb-0" />
         {upcoming.length === 0 ? (
-          <div className="card p-6 text-center text-sm text-muted">
-            Nothing scheduled yet. When your agent makes posts from your photos, they&apos;ll be planned here for the best
-            evening times (7–9 pm).
-          </div>
+          <EmptyState icon="calendar" title="Nothing scheduled yet">
+            When your agent makes posts from your photos, they&apos;ll be planned here for the best evening times (7–9 pm).
+          </EmptyState>
         ) : (
           [...byDay.entries()].map(([day, list]) => (
             <div key={day} className="space-y-2">
-              <h3 className="text-sm font-semibold text-muted">
+              <h3 className="eyebrow">
                 {day === "unscheduled" ? "No time yet" : dayLabel(list[0].scheduledFor!)}
               </h3>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -105,7 +118,7 @@ export default async function PublishingPage() {
 
       {failed.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold">⚠️ Didn&apos;t go out</h2>
+          <SectionHeader title={<SectionTitle icon="alert">Didn&apos;t go out</SectionTitle>} className="mb-0" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {failed.map((p) => (
               <PostCard key={p.id} post={p} isVideo={isVideo(p)}>
@@ -118,7 +131,7 @@ export default async function PublishingPage() {
 
       {drafts.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-xl font-semibold">✏️ Drafts</h2>
+          <SectionHeader title={<SectionTitle icon="edit">Drafts</SectionTitle>} className="mb-0" />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {drafts.map((p) => (
               <PostCard key={p.id} post={p} isVideo={isVideo(p)} note={notes.get(p.id)}>
@@ -134,9 +147,9 @@ export default async function PublishingPage() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">✅ Posted</h2>
+        <SectionHeader title={<SectionTitle icon="check">Posted</SectionTitle>} className="mb-0" />
         {published.length === 0 ? (
-          <div className="card p-6 text-center text-sm text-muted">No posts have gone out yet.</div>
+          <div className="card-quiet p-5 text-center text-sm text-muted">No posts have gone out yet.</div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {published.map((p) => (
@@ -149,26 +162,26 @@ export default async function PublishingPage() {
       </section>
 
       <section id="ads" className="scroll-mt-6 space-y-3">
-        <h2 className="text-xl font-semibold">🎯 Ads</h2>
-        <div className="card space-y-4 p-5">
+        <SectionHeader title={<SectionTitle icon="megaphone">Ads</SectionTitle>} className="mb-0" />
+        <div className="card space-y-4 p-5 sm:p-6">
           <BudgetBar label={`Today (${formatIst(now).split(",")[0]})`} spent={today} cap={settings.adDailyMaxInr} />
           <BudgetBar label="This month" spent={month} cap={settings.adMonthlyMaxInr} />
           <p className="text-xs text-muted">
             These caps are hard limits: your agent can never spend more. Change them in{" "}
-            <Link href="/settings" className="underline">
+            <Link href="/settings" className="link">
               Settings
             </Link>
             .
           </p>
         </div>
         {ads.length === 0 ? (
-          <div className="card p-6 text-center text-sm text-muted">
-            No ads yet. Once a post does well, your agent suggests boosting it to people near {user.onboarding.city || "you"}.
-          </div>
+          <EmptyState icon="megaphone" title="No ads yet">
+            Once a post does well, your agent suggests boosting it to people near {user.onboarding.city || "you"}.
+          </EmptyState>
         ) : (
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-line text-xs text-muted">
+              <thead className="border-b border-line bg-surface-2/60 text-xs font-medium text-muted">
                 <tr>
                   <th className="p-3">Post</th>
                   <th className="p-3">Status</th>
@@ -194,7 +207,7 @@ export default async function PublishingPage() {
                       <td className="p-3">
                         <Badge status={a.status} ad />
                         {a.status === "awaiting_approval" && (
-                          <Link href="/approvals" className="mt-1 block text-xs font-semibold text-brand underline">
+                          <Link href="/approvals" className="link mt-1 block text-xs">
                             Review
                           </Link>
                         )}
@@ -203,7 +216,7 @@ export default async function PublishingPage() {
                         ₹{a.dailyBudgetInr}/day
                         {a.plannedDays && <p className="text-xs text-muted">{a.plannedDays} days</p>}
                       </td>
-                      <td className="p-3 whitespace-nowrap font-semibold">₹{Math.round(a.spendInr).toLocaleString("en-IN")}</td>
+                      <td className="tabular p-3 whitespace-nowrap font-semibold">₹{Math.round(a.spendInr).toLocaleString("en-IN")}</td>
                       <td className="p-3">{a.results.reach.toLocaleString("en-IN")}</td>
                       <td className="p-3">{a.results.clicks.toLocaleString("en-IN")}</td>
                       <td className="p-3">{a.results.messages.toLocaleString("en-IN")}</td>
@@ -216,8 +229,8 @@ export default async function PublishingPage() {
         )}
       </section>
 
-      <details className="card p-4 text-sm">
-        <summary className="cursor-pointer font-semibold">Run a step now</summary>
+      <details className="card-quiet p-4 text-sm sm:px-5">
+        <summary className="cursor-pointer font-semibold text-ink-2">Run a step now</summary>
         <p className="mt-2 text-xs text-muted">Your agent does these on its own schedule. Use these buttons to see a step happen right away.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <ActionButton action={runStep.bind(null, TOOL.schedulePosts)} variant="ghost">Plan drafts</ActionButton>

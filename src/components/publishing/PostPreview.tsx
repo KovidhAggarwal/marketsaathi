@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { PostKind } from "@/lib/types/core";
 
-const ICON: Record<PostKind, string> = { reel: "🎬", photo: "🖼️", carousel: "🗂️", story: "⭕", gbp_update: "📍" };
+import { Icon } from "@/components/ui/Icon";
+import { POST_KIND_ICON } from "./channel-icons";
 
 /**
  * Square/vertical preview of a post's first media file (served by the content module at
@@ -34,10 +35,10 @@ export function PostPreview({
   if (broken) {
     return (
       <div
-        className={`${aspect} flex w-full flex-col items-center justify-center gap-2 rounded-xl bg-gradient-to-br from-brand-soft to-accent/20 p-3 text-center`}
+        className={`${aspect} flex w-full flex-col items-center justify-center gap-2 rounded-xl bg-surface-2 p-3 text-center`}
       >
-        <span className="text-3xl" aria-hidden>
-          {ICON[kind]}
+        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface text-subtle shadow-card">
+          <Icon name={POST_KIND_ICON[kind]} size={20} />
         </span>
         <span className="line-clamp-3 text-xs text-muted">{caption.split("\n")[0]}</span>
       </div>

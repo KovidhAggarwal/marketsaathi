@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/session";
 import { GuideDone } from "./guide-done";
+import { Icon, PageHeader, type IconName } from "@/components/ui";
 
 // Static, free guides: no AI needed. App menus change from time to time,
 // so keep these updated (later: add screenshots for each step).
-const GUIDES = [
+const GUIDES: { id: string; key: string; icon: IconName; title: string; time: string; why: string; steps: string[] }[] = [
   {
     id: "instagram",
     key: "insta",
-    icon: "📸",
+    icon: "instagram",
     title: "Instagram Business account",
     time: "10 min",
     why: "A Business account gives you insights, a contact button and lets you run ads.",
@@ -25,7 +26,7 @@ const GUIDES = [
   {
     id: "facebook",
     key: "fb",
-    icon: "📘",
+    icon: "facebook",
     title: "Facebook Page + Meta Business Suite",
     time: "15 min",
     why: "Meta Business Suite lets you post to Facebook & Instagram together, reply to all messages in one inbox, and run ads.",
@@ -41,7 +42,7 @@ const GUIDES = [
   {
     id: "whatsapp",
     key: "whatsapp",
-    icon: "💬",
+    icon: "whatsapp",
     title: "WhatsApp Business",
     time: "10 min",
     why: "In India most small-business orders happen on WhatsApp. Make it look professional.",
@@ -58,7 +59,7 @@ const GUIDES = [
   {
     id: "google",
     key: "google",
-    icon: "📍",
+    icon: "pin",
     title: "Google Business Profile (optional)",
     time: "15 min",
     why: "Shows your business on Google Search and Maps when people nearby search for your product.",
@@ -76,44 +77,59 @@ export default async function GuidesPage() {
   const user = await requireUser();
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-3xl font-bold">📱 Setup Guides</h1>
-        <p className="mt-1 text-muted">Step-by-step, in simple words. Tick each one off when you&apos;re done.</p>
-        <p className="mt-2 text-xs text-muted">Menu names inside these apps change sometimes. If a button looks different, search for the words in the app&apos;s settings.</p>
-      </header>
-      <Link href="/connections/coach" className="card flex items-center gap-4 border-brand/40 bg-brand-soft p-5">
-        <span className="text-3xl" aria-hidden>
-          💬
+      <PageHeader
+        eyebrow="Your brand"
+        title="Setup Guides"
+        description={
+          <>
+            Step-by-step, in simple words. Tick each one off when you&apos;re done.
+            <span className="mt-1 block text-xs text-subtle">
+              Menu names inside these apps change sometimes. If a button looks different, search for the words in the app&apos;s settings.
+            </span>
+          </>
+        }
+      />
+      <Link href="/connections/coach" className="card card-hover flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand" aria-hidden>
+          <Icon name="chat" size={21} />
         </span>
         <span className="flex-1">
-          <span className="block font-semibold">Want your agent to post and reply for you? Use the setup coach.</span>
+          <span className="block font-semibold text-foreground">Want your agent to post and reply for you? Use the setup coach.</span>
           <span className="block text-sm text-muted">
             It asks one question at a time (English or Hinglish), shows each screen, then connects Facebook, Instagram,
             WhatsApp and ads and checks every step with Meta.
           </span>
         </span>
-        <span className="btn btn-primary">Start →</span>
+        <span className="btn btn-primary self-start sm:self-auto">
+          Start <Icon name="arrowRight" size={16} />
+        </span>
       </Link>
       {GUIDES.map((g) => (
-        <section key={g.id} id={g.id} className="card scroll-mt-6 p-5">
+        <section key={g.id} id={g.id} className="card scroll-mt-6 p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h2 className="text-lg font-semibold">
-                {g.icon} {g.title}
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                ⏱️ {g.time} · {g.why}
-              </p>
+            <div className="flex min-w-0 flex-1 gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-ink-2" aria-hidden>
+                <Icon name={g.icon} size={19} />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold tracking-[-0.01em]">{g.title}</h2>
+                <p className="mt-0.5 text-sm text-muted">
+                  <span className="badge mr-1.5 align-[1px]">
+                    <Icon name="clock" size={11} /> {g.time}
+                  </span>
+                  {g.why}
+                </p>
+              </div>
             </div>
             <GuideDone checkKey={g.key} done={!!user.checklist[g.key]} />
           </div>
           <ol className="mt-4 space-y-2">
             {g.steps.map((s, i) => (
               <li key={i} className="flex gap-3 text-sm">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-brand">
+                <span className="tabular flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-xs font-semibold text-ink-2">
                   {i + 1}
                 </span>
-                <span className="pt-0.5">{s}</span>
+                <span className="pt-0.5 text-ink-2">{s}</span>
               </li>
             ))}
           </ol>

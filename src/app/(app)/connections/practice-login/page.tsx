@@ -5,14 +5,15 @@ import { getAutopilot } from "@/lib/store/autopilot";
 import { DEFAULT_SETUP } from "@/lib/meta/coach";
 import { metaMode } from "@/lib/meta/config";
 import { practiceMetaLogin, practiceWhatsAppLogin } from "../actions";
+import { Icon } from "@/components/ui";
 
 // PRACTICE login (META_MODE=mock). Looks like a permission window so the owner learns what Meta will ask,
 // but it is clearly labelled as MarketSaathi practice: no Facebook, no password field, nothing sent anywhere.
 
 function Tick({ name, label, hint, checked }: { name: string; label: string; hint?: string; checked: boolean }) {
   return (
-    <label className="flex items-start gap-3 rounded-lg border border-line p-3">
-      <input type="checkbox" name={name} defaultChecked={checked} className="mt-1 h-4 w-4" />
+    <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-line p-3 transition-colors hover:border-line-strong">
+      <input type="checkbox" name={name} defaultChecked={checked} className="mt-1 h-4 w-4 accent-[var(--brand)]" />
       <span>
         <span className="block text-sm font-medium">{label}</span>
         {hint && <span className="block text-xs text-muted">{hint}</span>}
@@ -35,14 +36,14 @@ export default async function PracticeLogin({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
-      <div className="rounded-lg border-2 border-dashed border-accent bg-accent/10 px-4 py-2 text-center text-sm font-semibold">
-        🧪 {L("PRACTICE LOGIN — this is MarketSaathi, not Facebook", "PRACTICE LOGIN — yeh MarketSaathi hai, Facebook nahi")}
+      <div className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-accent/60 bg-accent-soft px-4 py-2 text-center text-sm font-semibold text-accent">
+        <Icon name="shield" size={16} className="shrink-0" /> {L("PRACTICE LOGIN — this is MarketSaathi, not Facebook", "PRACTICE LOGIN — yeh MarketSaathi hai, Facebook nahi")}
       </div>
 
       {kind === "whatsapp" ? (
         <form action={practiceWhatsAppLogin} className="card space-y-4 p-6">
           <input type="hidden" name="state" value={state} />
-          <h1 className="text-xl font-bold">🟢 {L("Connect WhatsApp to MarketSaathi", "WhatsApp ko MarketSaathi se jodiye")}</h1>
+          <h1 className="flex items-center gap-2 font-display text-xl font-semibold"><Icon name="whatsapp" size={20} className="shrink-0 text-ok" /> {L("Connect WhatsApp to MarketSaathi", "WhatsApp ko MarketSaathi se jodiye")}</h1>
           <p className="text-sm text-muted">
             {L(
               "In the real window Meta asks the same things. Meta sends the OTP to your phone; MarketSaathi never sees it.",
@@ -85,7 +86,7 @@ export default async function PracticeLogin({ searchParams }: { searchParams: Pr
       ) : (
         <form action={practiceMetaLogin} className="card space-y-4 p-6">
           <input type="hidden" name="state" value={state} />
-          <h1 className="text-xl font-bold">🔗 {L("MarketSaathi wants to manage your business", "MarketSaathi aapka business manage karna chahta hai")}</h1>
+          <h1 className="flex items-center gap-2 font-display text-xl font-semibold"><Icon name="facebook" size={20} className="shrink-0 text-info" /> {L("MarketSaathi wants to manage your business", "MarketSaathi aapka business manage karna chahta hai")}</h1>
           <p className="text-sm text-muted">
             {L(
               "Facebook's real window shows these choices. Leave every tick on so your agent can do its job. You can untick some here to see how the coach catches it.",

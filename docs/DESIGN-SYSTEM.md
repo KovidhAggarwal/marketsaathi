@@ -180,6 +180,9 @@ section that already explains itself; then use `card-quiet`).
 4. Empty boxes → `<EmptyState>`; number boxes → `<StatTile>`.
 5. Keep server actions, data and behaviour exactly as they are.
 
-**Pages not yet migrated (on purpose):** `/publishing`, `/connections`, `/playbook`, `/guides` and the
-Content Calendar header are rewritten by parallel branches; give them this pass after those merge, to
-avoid conflicts. They already inherit the tokens and the shared `publishing/bits.tsx` badges.
+**Migrated after the branches merged (integration pass):** `/publishing` + `/publishing/compose` (Composer,
+ChannelStatuses, PostCard channel line), `/connections` (+ coach chat, step cards, practice login, PhoneMock),
+`/guides`, `/playbook`, the Content Calendar header and idea cards, and Marketing School (`/school`, lessons, quiz,
+Marketing Coach). Channel and post-type icons live in `src/components/publishing/channel-icons.ts`. Icons added
+for these pages: `school`, `facebook`, `instagram`, `arrowLeft`, `minus`, `gift`, `tag`, `flag`, `info`.
+PhoneMock keeps the outside apps' header colours on purpose: they are content (what the owner will see), not chrome.

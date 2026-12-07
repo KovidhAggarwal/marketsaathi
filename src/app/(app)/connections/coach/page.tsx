@@ -8,6 +8,7 @@ import { metaChecks, whatsappChecks } from "@/lib/meta/checks";
 import { coachView, progressCount, DEFAULT_SETUP } from "@/lib/meta/coach";
 import { metaMode } from "@/lib/meta/config";
 import { setCoachLang } from "../actions";
+import { Icon, PageHeader } from "@/components/ui";
 
 /** The setup coach as a chat: one question at a time, same steps and checks as /connections. */
 export default async function CoachPage() {
@@ -21,25 +22,35 @@ export default async function CoachPage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="font-display text-2xl font-bold">💬 {hi ? "Setup coach" : "Setup coach"}</h1>
-          <p className="text-sm text-muted">
-            {done} / {total} {hi ? "ho gaye" : "done"} ·{" "}
-            <Link href="/connections" className="underline">
+      <PageHeader
+        eyebrow={
+          <Link href="/connections" className="flex items-center gap-1 hover:text-foreground">
+            <Icon name="arrowLeft" size={13} /> {hi ? "Accounts jodiye" : "Connect accounts"}
+          </Link>
+        }
+        title="Setup coach"
+        description={
+          <>
+            <span className="tabular">
+              {done} / {total}
+            </span>{" "}
+            {hi ? "ho gaye" : "done"} ·{" "}
+            <Link href="/connections" className="link">
               {hi ? "Saare steps ek saath dekhiye" : "See all steps at once"}
             </Link>
-          </p>
-        </div>
-        <div className="flex gap-1 text-sm">
-          <ActionButton action={setCoachLang.bind(null, "en")} variant={hi ? "ghost" : "primary"} pendingText="…">
-            English
-          </ActionButton>
-          <ActionButton action={setCoachLang.bind(null, "hi")} variant={hi ? "primary" : "ghost"} pendingText="…">
-            Hinglish
-          </ActionButton>
-        </div>
-      </header>
+          </>
+        }
+        actions={
+          <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1 text-sm shadow-card" role="group" aria-label="Language">
+            <ActionButton action={setCoachLang.bind(null, "en")} variant={hi ? "ghost" : "primary"} pendingText="…">
+              English
+            </ActionButton>
+            <ActionButton action={setCoachLang.bind(null, "hi")} variant={hi ? "primary" : "ghost"} pendingText="…">
+              Hinglish
+            </ActionButton>
+          </div>
+        }
+      />
       <ChatCoach
         steps={view.map((v) => ({ step: v.step, status: v.status, fix: v.fix }))}
         lang={setup.lang}

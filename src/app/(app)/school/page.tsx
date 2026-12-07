@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/session";
 import { LESSONS, MODULES, getLesson, orderedLessons } from "@/lib/school/curriculum";
 import { getSchool, lessonDone } from "@/lib/school/store";
 import { COSTS } from "@/lib/plans";
+import { ButtonLink, Icon, PageHeader } from "@/components/ui";
 
 export default async function SchoolPage() {
   const user = await requireUser();
@@ -13,90 +14,90 @@ export default async function SchoolPage() {
   const totalMinutes = LESSONS.reduce((n, l) => n + l.minutes, 0);
 
   return (
-    <div className="space-y-6">
-      <header className="card overflow-hidden">
-        <div className="bg-gradient-to-br from-brand to-[#9a3412] p-5 text-white md:p-7">
-          <p className="text-xs font-semibold uppercase tracking-wider text-white/80">Marketing School</p>
-          <h1 className="mt-1 font-display text-3xl font-bold md:text-4xl">🎓 Learn marketing like a B-school, in 7 minutes a day</h1>
-          <p className="mt-2 max-w-2xl text-sm text-white/90">
-            The big ideas taught at IIM, Harvard, Wharton and MIT, rewritten in simple words for your shop. Each lesson has a real
-            Indian example, a “do this week” task and a quick quiz. Free.
-          </p>
-          <div className="mt-5">
-            <div className="flex items-center justify-between text-xs font-medium text-white/90">
-              <span>
-                {done} of {LESSONS.length} lessons done
-              </span>
-              <span>{pct}%</span>
-            </div>
-            <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/25">
-              <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
-            </div>
+    <div className="space-y-8">
+      <PageHeader
+        eyebrow={
+          <>
+            <Icon name="school" size={13} /> Marketing School
+          </>
+        }
+        title="Learn marketing like a B-school, in 7 minutes a day"
+        description="The big ideas taught at IIM, Harvard, Wharton and MIT, rewritten in simple words for your shop. Each lesson has a real Indian example, a “do this week” task and a quick quiz. Free."
+      />
+
+      <section className="card flex flex-col gap-5 p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline justify-between gap-3 text-sm">
+            <span className="font-semibold text-foreground">
+              <span className="tabular">{done}</span> of <span className="tabular">{LESSONS.length}</span> lessons done
+            </span>
+            <span className="tabular text-muted">{pct}%</span>
           </div>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {next ? (
-              <Link href={`/school/${next.id}`} className="btn bg-white text-brand hover:bg-brand-soft">
-                {done === 0 ? "Start lesson 1" : "Continue"}: {next.title} →
-              </Link>
-            ) : (
-              <span className="btn bg-white text-brand">🏆 All lessons done!</span>
-            )}
-            <Link href="/school/coach" className="btn border border-white/50 text-white hover:bg-white/10">
-              💬 Ask the Marketing Coach
-            </Link>
+          <div className="progress mt-2">
+            <span style={{ width: `${pct}%` }} />
           </div>
+          <p className="mt-2 text-xs text-muted">About {totalMinutes} minutes in all.</p>
         </div>
-      </header>
+        <div className="flex flex-wrap gap-2">
+          {next ? (
+            <ButtonLink href={`/school/${next.id}`} variant="primary" iconRight="arrowRight">
+              {done === 0 ? "Start lesson 1" : "Continue"}: {next.title}
+            </ButtonLink>
+          ) : (
+            <span className="badge badge-ok !px-3 !py-1.5 !text-sm">
+              <Icon name="star" size={14} /> All lessons done!
+            </span>
+          )}
+          <ButtonLink href="/school/coach" variant="ghost" icon="chat">
+            Ask the Marketing Coach
+          </ButtonLink>
+        </div>
+      </section>
 
       <section className="space-y-5">
         {MODULES.map((m, mi) => {
           const lessons = m.lessonIds.map((id) => getLesson(id)!);
           const mDone = lessons.filter((l) => lessonDone(school.progress[l.id])).length;
           return (
-            <div key={m.id} className="card p-4 md:p-5">
-              <div className="flex items-start justify-between gap-3">
+            <div key={m.id} className="card overflow-hidden">
+              <div className="flex items-start justify-between gap-3 p-5 pb-3 sm:px-6">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">Module {mi + 1}</p>
-                  <h2 className="font-display text-xl font-bold">
-                    {m.emoji} {m.title}
-                  </h2>
+                  <p className="eyebrow">Module {mi + 1}</p>
+                  <h2 className="mt-1 text-base font-semibold tracking-[-0.01em] text-foreground">{m.title}</h2>
                   <p className="mt-0.5 text-sm text-muted">{m.blurb}</p>
                 </div>
-                <span
-                  className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                    mDone === lessons.length ? "bg-ok/10 text-ok" : "bg-brand-soft text-brand"
-                  }`}
-                >
+                <span className={`badge tabular shrink-0 ${mDone === lessons.length ? "badge-ok" : ""}`}>
                   {mDone}/{lessons.length}
                 </span>
               </div>
-              <ul className="mt-4 divide-y divide-line">
+              <ul className="divide-y divide-line border-t border-line">
                 {lessons.map((l) => {
                   const p = school.progress[l.id];
                   const isDone = lessonDone(p);
+                  const n = orderedLessons().findIndex((x) => x.id === l.id) + 1;
                   return (
                     <li key={l.id}>
-                      <Link href={`/school/${l.id}`} className="group flex items-center gap-3 py-3">
+                      <Link href={`/school/${l.id}`} className="group flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-surface-2/60 sm:px-6">
                         <span
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-lg ${
-                            isDone ? "bg-ok/10" : "bg-brand-soft"
+                          className={`tabular flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${
+                            isDone ? "bg-ok-soft text-ok" : "bg-surface-2 text-ink-2"
                           }`}
                         >
-                          {isDone ? "✅" : l.emoji}
+                          {isDone ? <Icon name="check" size={15} strokeWidth={2.25} /> : n}
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block font-semibold group-hover:text-brand">{l.title}</span>
+                          <span className="block font-medium text-foreground">{l.title}</span>
                           <span className="block truncate text-sm text-muted">{l.hook}</span>
                         </span>
                         <span className="hidden shrink-0 text-right text-xs text-muted sm:block">
-                          {l.minutes} min
+                          <span className="tabular">{l.minutes} min</span>
                           {p?.quiz && (
-                            <span className="block font-semibold text-ok">
+                            <span className="tabular block font-semibold text-ok">
                               Quiz {p.quiz.score}/{p.quiz.total}
                             </span>
                           )}
                         </span>
-                        <span className="text-muted group-hover:text-brand">›</span>
+                        <Icon name="chevronRight" size={16} className="shrink-0 text-subtle transition-colors group-hover:text-foreground" />
                       </Link>
                     </li>
                   );
@@ -107,23 +108,29 @@ export default async function SchoolPage() {
         })}
       </section>
 
-      <section className="card flex flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h2 className="font-display text-xl font-bold">💬 Marketing Coach</h2>
-          <p className="text-sm text-muted">
-            Bounce an idea off a coach who knows your brand and these lessons. It will push back, apply a framework and give you
-            next steps.
-          </p>
+      <section className="card flex flex-col gap-4 p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
+        <div className="flex gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+            <Icon name="chat" size={19} />
+          </span>
+          <div>
+            <h2 className="font-semibold text-foreground">Marketing Coach</h2>
+            <p className="text-sm text-muted">
+              Bounce an idea off a coach who knows your brand and these lessons. It will push back, apply a framework and give you
+              next steps.
+            </p>
+          </div>
         </div>
-        <Link href="/school/coach" className="btn btn-primary shrink-0">
-          Open the coach <span className="rounded-md bg-black/15 px-1.5 py-0.5 text-xs">🪙 {COSTS.coachMessage}/msg</span>
-        </Link>
+        <ButtonLink href="/school/coach" variant="ghost" className="shrink-0">
+          Open the coach
+          <span className="tabular rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold text-muted">{COSTS.coachMessage} credit/reply</span>
+        </ButtonLink>
       </section>
 
-      <p className="text-xs text-muted">
-        About {totalMinutes} minutes in all. Lessons are our own simple explanations of frameworks taught in business schools;
-        every lesson links to the free original material (MIT OpenCourseWare, IIM Bangalore and NPTEL on SWAYAM, Coursera
-        audit courses, HBS, Wharton, Kellogg and Stanford articles). We don&apos;t copy paid cases or lecture slides.
+      <p className="text-xs text-subtle">
+        Lessons are our own simple explanations of frameworks taught in business schools; every lesson links to the free original
+        material (MIT OpenCourseWare, IIM Bangalore and NPTEL on SWAYAM, Coursera audit courses, HBS, Wharton, Kellogg and Stanford
+        articles). We don&apos;t copy paid cases or lecture slides.
       </p>
     </div>
   );

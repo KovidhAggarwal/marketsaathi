@@ -107,7 +107,7 @@ export function WhatsAppSignupButton({
       <button className="btn btn-primary" disabled={busy} onClick={go}>
         {busy ? "Opening WhatsApp…" : label}
       </button>
-      {msg && <p className="mt-2 text-sm text-red-700">{msg}</p>}
+      {msg && <p className="mt-2 text-sm text-danger">{msg}</p>}
     </div>
   );
 }

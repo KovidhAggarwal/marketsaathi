@@ -8,6 +8,7 @@ import { optedInCount } from "@/agent/tools/crm";
 import { formatIst, istDayKey } from "@/connectors/ist";
 import { COMPOSE_KINDS, CANNOT_AUTOMATE, type ComposeKind } from "@/lib/publishing/composer-rules";
 import { Composer, type ComposerMedia } from "@/components/publishing/compose/Composer";
+import { Icon, PageHeader } from "@/components/ui";
 
 /** One composer: write once, tick channels, preview each, post now / schedule / best time. */
 export default async function ComposePage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
@@ -44,24 +45,27 @@ export default async function ComposePage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <p className="text-sm">
-          <Link href="/publishing" className="text-muted underline">
-            ← Posts &amp; Ads
+      <PageHeader
+        eyebrow={
+          <Link href="/publishing" className="flex items-center gap-1 hover:text-foreground">
+            <Icon name="arrowLeft" size={13} /> Posts &amp; Ads
           </Link>
-        </p>
-        <h1 className="font-display text-3xl font-bold">✍️ New post</h1>
-        <p className="text-muted">Write it once, tick where it goes, press one button. No need to open Meta Business Suite.</p>
-        {practice && (
-          <p className="text-sm">
+        }
+        title="New post"
+        description="Write it once, tick where it goes, press one button. No need to open Meta Business Suite."
+      />
+      {practice && (
+        <p className="card-quiet flex items-center gap-2 px-4 py-3 text-sm text-ink-2">
+          <Icon name="plug" size={16} className="shrink-0 text-subtle" />
+          <span>
             Practice mode: posts are simulated until you{" "}
-            <Link href="/connections" className="font-semibold text-brand underline">
+            <Link href="/connections" className="link">
               connect your accounts
             </Link>
             . Everything else works the same.
-          </p>
-        )}
-      </header>
+          </span>
+        </p>
+      )}
 
       <Composer
         media={media}
@@ -79,14 +83,15 @@ export default async function ComposePage({ searchParams }: { searchParams: Prom
         }}
       />
 
-      <section className="card space-y-2 p-4 text-sm" aria-labelledby="cannot">
-        <h2 id="cannot" className="font-semibold">
+      <section className="card-quiet space-y-2 p-5 text-sm" aria-labelledby="cannot">
+        <h2 id="cannot" className="flex items-center gap-2 font-semibold text-foreground">
+          <Icon name="alert" size={16} className="text-subtle" />
           Where no app can post (not just us)
         </h2>
         <ul className="space-y-1">
           {CANNOT_AUTOMATE.map((x) => (
             <li key={x.what}>
-              <b>{x.what}:</b> <span className="text-muted">{x.why}</span>
+              <b className="text-ink-2">{x.what}:</b> <span className="text-muted">{x.why}</span>
             </li>
           ))}
         </ul>

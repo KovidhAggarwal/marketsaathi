@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { handExerciseToAgent, markRead, toggleExerciseDone } from "./actions";
+import { Icon } from "@/components/ui/Icon";
 
 export function ExerciseActions({ lessonId, done, handed }: { lessonId: string; done: boolean; handed: boolean }) {
   const [pending, start] = useTransition();
@@ -26,7 +27,8 @@ export function ExerciseActions({ lessonId, done, handed }: { lessonId: string; 
             })
           }
         >
-          {pending ? "Sending…" : handed ? "⚡ Hand to my agent again" : "⚡ Hand to my agent"}
+          {!pending && <Icon name="bolt" size={16} />}
+          {pending ? "Sending…" : handed ? "Hand to my agent again" : "Hand to my agent"}
         </button>
         <button
           type="button"
@@ -41,7 +43,8 @@ export function ExerciseActions({ lessonId, done, handed }: { lessonId: string; 
             })
           }
         >
-          {done ? "✅ Done this week (undo)" : "☑️ I did it myself"}
+          <Icon name="check" size={16} className={done ? "text-ok" : ""} />
+          {done ? "Done this week (undo)" : "I did it myself"}
         </button>
       </div>
       <p className="text-xs text-muted">
@@ -49,14 +52,14 @@ export function ExerciseActions({ lessonId, done, handed }: { lessonId: string; 
       </p>
       {msg &&
         (msg.ok ? (
-          <p className="text-sm text-ok">
-            ✅ {msg.text.replace(" Pick a campaign on the Approvals page.", "")}{" "}
-            <Link href="/approvals" className="font-medium underline underline-offset-2">
-              Open Approvals →
+          <p className="flex flex-wrap items-center gap-1 text-sm text-ok">
+            <Icon name="check" size={15} /> {msg.text.replace(" Pick a campaign on the Approvals page.", "")}{" "}
+            <Link href="/approvals" className="link inline-flex items-center gap-0.5">
+              Open Approvals <Icon name="arrowRight" size={13} />
             </Link>
           </p>
         ) : (
-          <p className="text-sm text-red-700">{msg.text}</p>
+          <p className="text-sm text-danger">{msg.text}</p>
         ))}
     </div>
   );
@@ -78,7 +81,8 @@ export function MarkReadButton({ lessonId }: { lessonId: string }) {
           })
         }
       >
-        {pending ? "Saving…" : "📖 Mark lesson as read"}
+        {!pending && <Icon name="book" size={16} />}
+        {pending ? "Saving…" : "Mark lesson as read"}
       </button>
     </div>
   );

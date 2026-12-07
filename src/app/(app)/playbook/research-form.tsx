@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { researchPlaybook } from "@/app/actions";
+import { Icon } from "@/components/ui/Icon";
 
 export function ResearchForm({
   defaultCategory,
@@ -47,6 +48,7 @@ export function ResearchForm({
           aria-label="Category"
         />
         <button className="btn btn-primary justify-center whitespace-nowrap" disabled={pending || (live && same)}>
+          {!pending && mode === "live" && !(live && same) && <Icon name="search" size={16} />}
           {pending
             ? mode === "live"
               ? "Searching the web…"
@@ -54,10 +56,10 @@ export function ResearchForm({
             : mode === "live"
               ? live && same
                 ? "Already researched"
-                : "🔎 Research with web search"
+                : "Research with web search"
               : "Find growth stories"}
           {!pending && mode === "live" && !(live && same) && (
-            <span className="rounded-md bg-black/15 px-1.5 py-0.5 text-xs">🪙 {cost}</span>
+            <span className="tabular rounded-md bg-white/20 px-1.5 py-0.5 text-[11px] font-semibold">{cost} credits</span>
           )}
         </button>
       </div>
@@ -66,7 +68,7 @@ export function ResearchForm({
           ? "Live research searches the web and links every source. Free if anyone already researched this category."
           : "Free curated library. Switch on live AI to research any category with web search and sources."}
       </p>
-      {msg && <p className={`text-sm ${msg.ok ? "text-ok" : "text-red-700"}`}>{msg.text}</p>}
+      {msg && <p className={`text-sm ${msg.ok ? "text-ok" : "text-danger"}`}>{msg.text}</p>}
     </form>
   );
 }

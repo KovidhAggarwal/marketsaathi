@@ -21,6 +21,7 @@ import {
   sendPracticeMessage,
   setCoachLang,
 } from "./actions";
+import { Badge, ButtonLink, Icon, PageHeader, SectionHeader, type IconName } from "@/components/ui";
 
 const MODE_TEXT = {
   approve_all: { en: "asks you before every post, reply and ad", hi: "har post, reply aur ad se pehle aapse poochta hai" },
@@ -28,14 +29,36 @@ const MODE_TEXT = {
   full_auto: { en: "posts, replies and runs ads by itself, always inside your budget caps", hi: "post, reply aur ads khud karta hai, hamesha aapki budget limit ke andar" },
 } as const;
 
+function IconTile({ icon, tone = "neutral" }: { icon: IconName; tone?: "neutral" | "ok" | "brand" }) {
+  const cls = { neutral: "bg-surface-2 text-ink-2", ok: "bg-ok-soft text-ok", brand: "bg-brand-soft text-brand" }[tone];
+  return (
+    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${cls}`}>
+      <Icon name={icon} size={19} />
+    </span>
+  );
+}
+
+function ConnStatus({ status, text }: { status: "on" | "bad" | "off"; text: string }) {
+  return (
+    <Badge tone={status === "on" ? "ok" : status === "bad" ? "danger" : "neutral"} dot className="mt-1 whitespace-normal">
+      {text}
+    </Badge>
+  );
+}
+
 function Ticks({ checks }: { checks: Check[] }) {
   return (
-    <ul className="space-y-1 text-sm">
+    <ul className="space-y-1.5 text-sm">
       {checks.map((c) => (
         <li key={c.id} className="flex gap-2">
-          <span aria-hidden>{c.ok ? "✅" : c.optional ? "➖" : "❌"}</span>
+          <span
+            aria-hidden
+            className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full ${c.ok ? "bg-ok-soft text-ok" : c.optional ? "bg-surface-2 text-subtle" : "bg-danger-soft text-danger"}`}
+          >
+            <Icon name={c.ok ? "check" : c.optional ? "minus" : "x"} size={11} strokeWidth={2.5} />
+          </span>
           <span>
-            <span className={c.ok ? "" : c.optional ? "text-muted" : "font-medium"}>{c.label}</span>
+            <span className={c.ok ? "text-ink-2" : c.optional ? "text-muted" : "font-medium text-foreground"}>{c.label}</span>
             {!c.ok && c.fix && <span className="block text-xs text-muted">{c.fix}</span>}
           </span>
         </li>
@@ -69,37 +92,37 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="font-display text-3xl font-bold">🔌 {L("Connect your accounts", "Apne accounts jodiye")}</h1>
-          <p className="mt-1 text-muted">
-            {L(
-              "Set up Facebook, Instagram, WhatsApp and ads once. Then your agent posts, replies and runs ads for you.",
-              "Facebook, Instagram, WhatsApp aur ads ek baar set kariye. Phir aapka agent aapke liye post, reply aur ads karega.",
-            )}
-          </p>
-        </div>
-        <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1 text-sm" role="group" aria-label="Language">
-          <ActionButton action={setCoachLang.bind(null, "en")} variant={hi ? "ghost" : "primary"} pendingText="…">
-            English
-          </ActionButton>
-          <ActionButton action={setCoachLang.bind(null, "hi")} variant={hi ? "primary" : "ghost"} pendingText="…">
-            Hinglish
-          </ActionButton>
-        </div>
-      </header>
+      <PageHeader
+        eyebrow="Autopilot"
+        title={L("Connect your accounts", "Apne accounts jodiye")}
+        description={L(
+          "Set up Facebook, Instagram, WhatsApp and ads once. Then your agent posts, replies and runs ads for you.",
+          "Facebook, Instagram, WhatsApp aur ads ek baar set kariye. Phir aapka agent aapke liye post, reply aur ads karega.",
+        )}
+        actions={
+          <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1 text-sm shadow-card" role="group" aria-label="Language">
+            <ActionButton action={setCoachLang.bind(null, "en")} variant={hi ? "ghost" : "primary"} pendingText="…">
+              English
+            </ActionButton>
+            <ActionButton action={setCoachLang.bind(null, "hi")} variant={hi ? "primary" : "ghost"} pendingText="…">
+              Hinglish
+            </ActionButton>
+          </div>
+        }
+      />
 
       {sp.connected && (
-        <p className="rounded-lg border border-ok/40 bg-ok/10 px-4 py-3 text-sm">
-          🎉 {sp.connected === "whatsapp" ? L("WhatsApp is connected.", "WhatsApp jud gaya.") : L("Facebook is connected.", "Facebook jud gaya.")}{" "}
+        <p className="flex items-center gap-2 rounded-xl bg-ok-soft px-4 py-3 text-sm text-ink-2">
+          <Icon name="check" size={16} className="shrink-0 text-ok" />
+          {sp.connected === "whatsapp" ? L("WhatsApp is connected.", "WhatsApp jud gaya.") : L("Facebook is connected.", "Facebook jud gaya.")}{" "}
           {L("See the green ticks below.", "Neeche hare tick dekhiye.")}
         </p>
       )}
-      {sp.error && <p className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">{sp.error}</p>}
+      {sp.error && <p className="flex items-center gap-2 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger"><Icon name="alert" size={16} className="shrink-0" />{sp.error}</p>}
 
       {practice ? (
-        <div className="rounded-lg border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
-          <b>{L("Practice mode.", "Practice mode.")}</b>{" "}
+        <div className="rounded-xl bg-accent-soft px-4 py-3 text-sm text-ink-2">
+          <b className="text-foreground">{L("Practice mode.", "Practice mode.")}</b>{" "}
           {L(
             "“Connect” opens a practice login inside MarketSaathi (not Facebook). Nothing is really posted, sent or spent. Everything else works exactly like the real thing, so you can learn the steps now.",
             "“Connect” MarketSaathi ke andar practice login kholta hai (Facebook nahi). Kuch bhi sach mein post, send ya kharch nahi hota. Baaki sab bilkul asli jaisa chalta hai, taaki aap abhi steps seekh lein.",
@@ -107,20 +130,23 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
         </div>
       ) : (
         !live.ok && (
-          <div className="rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <div className="rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger">
             Live mode is on but the Meta app is not configured: {live.missing.join(", ")}. See docs/META-CONNECT.md §8.
           </div>
         )
       )}
 
       {/* Progress + chat coach */}
-      <section className="card flex flex-wrap items-center justify-between gap-4 p-5">
+      <section className="card flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
         <div className="min-w-56 flex-1">
-          <p className="font-semibold">
-            {L("Setup progress", "Setup progress")}: {done} / {total}
+          <p className="flex items-baseline justify-between gap-2 font-semibold">
+            {L("Setup progress", "Setup progress")}
+            <span className="tabular text-sm text-muted">
+              {done} / {total}
+            </span>
           </p>
-          <div className="mt-2 h-2 rounded-full bg-line">
-            <div className="h-2 rounded-full bg-ok" style={{ width: `${Math.round((done / total) * 100)}%` }} />
+          <div className="progress mt-2">
+            <span style={{ width: `${Math.round((done / total) * 100)}%` }} />
           </div>
           <p className="mt-2 text-sm text-muted">
             {next
@@ -128,22 +154,21 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
               : L("All set! Your agent can work on its own now.", "Sab ho gaya! Ab aapka agent khud kaam kar sakta hai.")}
           </p>
         </div>
-        <Link href="/connections/coach" className="btn btn-primary">
-          💬 {L("Guide me one question at a time", "Ek-ek sawaal karke samjhaiye")}
-        </Link>
+        <ButtonLink href="/connections/coach" variant="primary" icon="chat">
+          {L("Guide me one question at a time", "Ek-ek sawaal karke samjhaiye")}
+        </ButtonLink>
       </section>
 
       {/* Step 1–5: things only the owner can do on Meta */}
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">
-          {L("Things only you can do (about 20 minutes)", "Yeh sirf aap kar sakte hain (lagbhag 20 minute)")}
-        </h2>
-        <p className="text-sm text-muted">
-          {L(
+        <SectionHeader
+          className="mb-0"
+          title={L("Things only you can do (about 20 minutes)", "Yeh sirf aap kar sakte hain (lagbhag 20 minute)")}
+          description={L(
             "Meta does not allow any app to create accounts for you. We show you each screen; you tap. We never ask for your password.",
             "Meta kisi app ko aapke liye account banane nahi deta. Hum har screen dikhayenge; aap tap kariye. Hum kabhi password nahi maangte.",
           )}
-        </p>
+        />
         {setupSteps.map((v, i) => (
           <CoachStepCard
             key={v.step.id}
@@ -159,20 +184,21 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
 
       {/* One-tap connects */}
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="card flex flex-col gap-3 p-5">
+        <div className="card flex flex-col gap-3 p-5 sm:p-6">
           <div className="flex items-center gap-3">
-            <span className="text-3xl" aria-hidden>
-              🔗
-            </span>
-            <div>
+            <IconTile icon="facebook" tone={meta?.status === "active" ? "ok" : "neutral"} />
+            <div className="min-w-0">
               <p className="font-semibold">{L("Facebook, Instagram and ads", "Facebook, Instagram aur ads")}</p>
-              <p className={`text-sm ${meta?.status === "active" ? "text-ok" : meta ? "text-red-700" : "text-muted"}`}>
-                {meta
-                  ? meta.status === "active"
-                    ? `● ${L("Connected", "Juda hua")}${meta.simulated ? " (practice)" : ""} · ${L("since", "kab se")} ${formatIst(meta.connectedAt)}`
-                    : `● ${L("Needs reconnect", "Dobara jodna hai")}`
-                  : `○ ${L("Not connected", "Nahi juda")}`}
-              </p>
+              <ConnStatus
+                status={meta?.status === "active" ? "on" : meta ? "bad" : "off"}
+                text={
+                  meta
+                    ? meta.status === "active"
+                      ? `${L("Connected", "Juda hua")}${meta.simulated ? " (practice)" : ""} · ${L("since", "kab se")} ${formatIst(meta.connectedAt)}`
+                      : L("Needs reconnect", "Dobara jodna hai")
+                    : L("Not connected", "Nahi juda")
+                }
+              />
             </div>
           </div>
           <p className="text-sm text-muted">{t(view.find((v) => v.step.id === "connect_meta")!.step.why, lang)}</p>
@@ -195,7 +221,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
             )}
           </div>
           {practice && meta && !allGreen(mChecks) && (
-            <div className="rounded-lg bg-brand-soft p-3 text-xs">
+            <div className="rounded-xl bg-surface-2 p-3 text-xs">
               <p className="mb-2 font-semibold">{L("Practice: pretend you fixed it in Facebook", "Practice: maan lijiye Facebook mein theek kar diya")}</p>
               <div className="flex flex-wrap gap-2">
                 {!meta.assets.instagram && (
@@ -213,20 +239,21 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
           )}
         </div>
 
-        <div className="card flex flex-col gap-3 p-5">
+        <div className="card flex flex-col gap-3 p-5 sm:p-6">
           <div className="flex items-center gap-3">
-            <span className="text-3xl" aria-hidden>
-              🟢
-            </span>
-            <div>
+            <IconTile icon="whatsapp" tone={wa?.status === "active" ? "ok" : "neutral"} />
+            <div className="min-w-0">
               <p className="font-semibold">WhatsApp</p>
-              <p className={`text-sm ${wa?.status === "active" ? "text-ok" : wa ? "text-red-700" : "text-muted"}`}>
-                {wa
-                  ? wa.status === "active"
-                    ? `● ${L("Connected", "Juda hua")}${wa.simulated ? " (practice)" : ""} · ${wa.assets.displayPhone}`
-                    : `● ${L("Needs reconnect", "Dobara jodna hai")}`
-                  : `○ ${L("Not connected", "Nahi juda")}`}
-              </p>
+              <ConnStatus
+                status={wa?.status === "active" ? "on" : wa ? "bad" : "off"}
+                text={
+                  wa
+                    ? wa.status === "active"
+                      ? `${L("Connected", "Juda hua")}${wa.simulated ? " (practice)" : ""} · ${wa.assets.displayPhone}`
+                      : L("Needs reconnect", "Dobara jodna hai")
+                    : L("Not connected", "Nahi juda")
+                }
+              />
             </div>
           </div>
           <p className="text-sm text-muted">{t(view.find((v) => v.step.id === "connect_whatsapp")!.step.why, lang)}</p>
@@ -264,9 +291,11 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
       </section>
 
       {/* Owner control */}
-      <section className="card space-y-2 p-5">
-        <h2 className="font-semibold">🛡️ {L("You stay in control", "Control aapke haath mein")}</h2>
-        <p className="text-sm">
+      <section className="card space-y-2 p-5 sm:p-6">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <Icon name="shield" size={17} className="text-subtle" /> {L("You stay in control", "Control aapke haath mein")}
+        </h2>
+        <p className="text-sm text-ink-2">
           {L("Right now your agent", "Abhi aapka agent")} <b>{MODE_TEXT[settings.mode][lang]}</b>.{" "}
           {L("Ads never go above", "Ads kabhi upar nahi jayenge")} <b>₹{settings.adDailyMaxInr}</b> {L("a day", "roz")} / <b>₹{settings.adMonthlyMaxInr}</b>{" "}
           {L("a month", "mahina")}.
@@ -289,8 +318,9 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
 
       {/* Practice: watch a customer message flow through the real webhook path */}
       {practice && (meta?.assets.page || wa) && (
-        <section className="card space-y-3 p-5">
-          <h2 className="font-semibold">🧪 {L("Try it: a practice customer writes to you", "Aazmaiye: ek practice customer aapko likhta hai")}</h2>
+        <section className="card space-y-3 p-5 sm:p-6">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <Icon name="sparkle" size={17} className="text-subtle" /> {L("Try it: a practice customer writes to you", "Aazmaiye: ek practice customer aapko likhta hai")}</h2>
           <p className="text-sm text-muted">
             {L(
               "This sends a signed message to MarketSaathi exactly the way Meta will. Your agent reads it and replies (or asks you first, per your settings).",
@@ -301,21 +331,21 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
             {meta?.assets.instagram && (
               <>
                 <ActionButton action={sendPracticeMessage.bind(null, "instagram_dm")} variant="ghost" pendingText="…">
-                  📸 Instagram DM
+                  <Icon name="instagram" size={15} /> Instagram DM
                 </ActionButton>
                 <ActionButton action={sendPracticeMessage.bind(null, "instagram_comment")} variant="ghost" pendingText="…">
-                  💬 Instagram comment
+                  <Icon name="chat" size={15} /> Instagram comment
                 </ActionButton>
               </>
             )}
             {meta?.assets.page && (
               <ActionButton action={sendPracticeMessage.bind(null, "facebook")} variant="ghost" pendingText="…">
-                👍 Messenger
+                <Icon name="facebook" size={15} /> Messenger
               </ActionButton>
             )}
             {wa && (
               <ActionButton action={sendPracticeMessage.bind(null, "whatsapp")} variant="ghost" pendingText="…">
-                🟢 WhatsApp
+                <Icon name="whatsapp" size={15} /> WhatsApp
               </ActionButton>
             )}
           </div>
@@ -323,19 +353,21 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
       )}
 
       {/* Marketplace helper */}
-      <section className="card space-y-3 p-5">
-        <h2 className="font-semibold">🛒 Facebook Marketplace</h2>
+      <section className="card space-y-3 p-5 sm:p-6">
+        <h2 className="flex items-center gap-2 font-semibold">
+          <Icon name="cart" size={17} className="text-subtle" /> Facebook Marketplace
+        </h2>
         <p className="text-sm text-muted">
           {L(
             "Meta does not let apps post Marketplace listings for shops, so your agent writes the listing and you paste it (about 1 minute). Buyer messages then come to Messenger, where your agent can reply.",
             "Meta apps ko dukaanon ki Marketplace listing post karne nahi deta, isliye agent listing likhta hai aur aap paste karte hain (lagbhag 1 minute). Phir buyers ke message Messenger par aate hain, jahan agent jawab de sakta hai.",
           )}
         </p>
-        <pre className="whitespace-pre-wrap rounded-lg bg-brand-soft p-3 text-sm">{listing.text}</pre>
+        <pre className="whitespace-pre-wrap rounded-xl bg-surface-2 p-3 font-sans text-sm text-ink-2">{listing.text}</pre>
         <div className="flex flex-wrap gap-2">
           <CopyButton text={listing.text} label={L("Copy listing", "Listing copy kariye")} done={L("Copied ✓", "Copy ho gaya ✓")} />
-          <a className="btn btn-primary" href={MARKETPLACE_CREATE_URL} target="_blank" rel="noopener noreferrer">
-            {L("Open Marketplace", "Marketplace kholiye")} ↗
+          <a className="btn btn-ghost" href={MARKETPLACE_CREATE_URL} target="_blank" rel="noopener noreferrer">
+            {L("Open Marketplace", "Marketplace kholiye")} <Icon name="arrowUpRight" size={15} />
           </a>
         </div>
         <p className="text-xs text-muted">
@@ -344,19 +376,18 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
       </section>
 
       {/* Google stays as before (practice connect) */}
-      <section className="card flex flex-col gap-3 p-5">
+      <section className="card flex flex-col gap-3 p-5 sm:p-6">
         <div className="flex items-center gap-3">
-          <span className="text-3xl" aria-hidden>
-            {google.icon}
-          </span>
-          <div>
+          <IconTile icon="pin" tone={googleConn?.status === "connected" ? "ok" : "neutral"} />
+          <div className="min-w-0">
             <p className="font-semibold">{google.label}</p>
-            <p className={`text-sm ${googleConn?.status === "connected" ? "text-ok" : "text-muted"}`}>
-              {googleConn?.status === "connected" ? `● Connected (simulated) · ${googleConn.handle}` : "○ Not connected"}
-            </p>
+            <ConnStatus
+              status={googleConn?.status === "connected" ? "on" : "off"}
+              text={googleConn?.status === "connected" ? `Connected (simulated) · ${googleConn.handle}` : "Not connected"}
+            />
           </div>
         </div>
-        <p className="text-sm">{google.usedFor}</p>
+        <p className="text-sm text-ink-2">{google.usedFor}</p>
         <div className="flex gap-2">
           {googleConn?.status === "connected" ? (
             <ActionButton action={disconnect.bind(null, "google")} variant="ghost" pendingText="…">

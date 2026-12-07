@@ -5,16 +5,18 @@ import { useRouter } from "next/navigation";
 import { setCoachAnswer, setWantsAds } from "@/app/(app)/connections/actions";
 import { t, type CoachStep, type Lang, type StepStatus } from "@/lib/meta/coach";
 import { PhoneMock } from "./PhoneMock";
+import { Icon } from "@/components/ui/Icon";
+import { LogoMark } from "@/components/ui/Wordmark";
 
 export type ChatStep = { step: CoachStep; status: StepStatus; fix?: string };
 
 function Agent({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex items-start gap-2">
-      <span className="mt-1 text-xl" aria-hidden>
-        🤖
+      <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-surface shadow-card ring-1 ring-line" aria-hidden>
+        <LogoMark size={18} />
       </span>
-      <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-surface px-4 py-2.5 shadow-sm ring-1 ring-line">{children}</div>
+      <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-surface px-4 py-2.5 text-ink-2 shadow-card ring-1 ring-line">{children}</div>
     </div>
   );
 }
@@ -28,7 +30,7 @@ function Owner({ children }: { children: React.ReactNode }) {
 }
 
 const ANSWER_TEXT: Record<StepStatus, { en: string; hi: string }> = {
-  verified: { en: "Done ✅ (Meta confirmed)", hi: "Ho gaya ✅ (Meta ne confirm kiya)" },
+  verified: { en: "Done (Meta confirmed)", hi: "Ho gaya (Meta ne confirm kiya)" },
   said_done: { en: "Yes, done", hi: "Haan, ho gaya" },
   skipped: { en: "Later", hi: "Baad mein" },
   needs_fix: { en: "I tried", hi: "Koshish ki" },
@@ -83,12 +85,13 @@ export function ChatCoach({
         <div className="space-y-2">
           {current.status === "needs_fix" && current.fix && (
             <Agent>
-              ⚠️ {L("I checked with Meta and something is missing:", "Maine Meta se check kiya, kuch reh gaya hai:")} {current.fix}
+              <Icon name="alert" size={15} className="mr-1 inline align-[-2px] text-danger" />
+              {L("I checked with Meta and something is missing:", "Maine Meta se check kiya, kuch reh gaya hai:")} {current.fix}
             </Agent>
           )}
           <Agent>
-            <p className="font-medium">
-              {current.step.icon} {t(current.step.question, lang)}
+            <p className="font-medium text-foreground">
+              {t(current.step.question, lang)}
             </p>
             <p className="mt-1 text-sm text-muted">{t(current.step.why, lang)}</p>
           </Agent>
@@ -109,7 +112,7 @@ export function ChatCoach({
                   <p className="text-sm">{t(current.step.screens[screen].body, lang)}</p>
                   {current.step.screens[screen].link && (
                     <a className="btn btn-ghost" href={current.step.screens[screen].link!.href} target="_blank" rel="noopener noreferrer">
-                      {t(current.step.screens[screen].link!.label, lang)} ↗
+                      {t(current.step.screens[screen].link!.label, lang)} <Icon name="arrowUpRight" size={15} />
                     </a>
                   )}
                 </div>
@@ -147,19 +150,19 @@ export function ChatCoach({
             ) : screen < current.step.screens.length - 1 ? (
               <>
                 <button className="btn btn-ghost" onClick={() => setScreen(screen === 0 ? null : screen - 1)}>
-                  ← {L("Back", "Peeche")}
+                  <Icon name="arrowLeft" size={15} /> {L("Back", "Peeche")}
                 </button>
                 <button className="btn btn-primary" onClick={() => setScreen(screen + 1)}>
-                  {L("Next", "Aage")} →
+                  {L("Next", "Aage")} <Icon name="arrowRight" size={15} />
                 </button>
               </>
             ) : (
               <>
                 <button className="btn btn-ghost" onClick={() => setScreen(screen - 1)}>
-                  ← {L("Back", "Peeche")}
+                  <Icon name="arrowLeft" size={15} /> {L("Back", "Peeche")}
                 </button>
                 <button className="btn btn-primary" disabled={pending} onClick={() => answer(current.step, "done")}>
-                  {pending ? "…" : L("I did it ✓", "Maine kar liya ✓")}
+                  {pending ? "…" : <><Icon name="check" size={15} /> {L("I did it", "Maine kar liya")}</>}
                 </button>
               </>
             )}
@@ -167,7 +170,7 @@ export function ChatCoach({
         </div>
       ) : (
         <Agent>
-          🎉{" "}
+          <Icon name="sparkle" size={15} className="mr-1 inline align-[-2px] text-brand" />
           {L(
             "All set! I can now post, reply and run ads for you, following your rules in Agent Settings. Every action shows in your Live Feed.",
             "Sab ho gaya! Ab main aapke liye post, reply aur ads kar sakta hoon, Agent Settings ke niyamon ke hisaab se. Har kaam Live Feed mein dikhega.",

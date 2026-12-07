@@ -3,6 +3,7 @@
 import { useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toggleChecklist } from "@/app/actions";
+import { Icon } from "@/components/ui/Icon";
 
 export function GuideDone({ checkKey, done }: { checkKey: string; done: boolean }) {
   const [pending, start] = useTransition();
@@ -16,9 +17,15 @@ export function GuideDone({ checkKey, done }: { checkKey: string; done: boolean 
           router.refresh();
         })
       }
-      className={`btn ${done ? "bg-ok text-white" : "btn-ghost"}`}
+      className={`btn btn-sm ${done ? "btn-soft !bg-ok-soft !text-ok" : "btn-ghost"}`}
     >
-      {done ? "✓ Done" : "Mark as done"}
+      {done ? (
+        <>
+          <Icon name="check" size={15} /> Done
+        </>
+      ) : (
+        "Mark as done"
+      )}
     </button>
   );
 }

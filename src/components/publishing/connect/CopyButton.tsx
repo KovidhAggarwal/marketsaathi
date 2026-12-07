@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-export function CopyButton({ text, label = "Copy", done = "Copied ✓" }: { text: string; label?: string; done?: string }) {
+export function CopyButton({ text, label = "Copy", done = "Copied" }: { text: string; label?: string; done?: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import type { CoachMessage } from "@/lib/school/store";
 import { resetCoachChat, sendCoachMessage } from "../actions";
+import { Icon } from "@/components/ui/Icon";
 
 export function CoachChat({
   initial,
@@ -63,16 +64,18 @@ export function CoachChat({
   return (
     <div className="card flex h-[calc(100dvh-13rem)] min-h-[440px] flex-col overflow-hidden md:h-[calc(100dvh-16rem)]">
       {lessonTitle && (
-        <div className="border-b border-line bg-brand-soft px-4 py-2 text-xs text-brand">
-          📖 Talking about: <b>{lessonTitle}</b>
+        <div className="flex items-center gap-1.5 border-b border-line bg-surface-2/70 px-4 py-2 text-xs text-ink-2">
+          <Icon name="book" size={13} className="text-subtle" /> Talking about: <b className="text-foreground">{lessonTitle}</b>
         </div>
       )}
 
       <div ref={scroller} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
         {chat.length === 0 && !pendingText && (
           <div className="py-6 text-center">
-            <p className="text-4xl">🧑‍🏫</p>
-            <p className="mt-2 font-semibold">Namaste! What idea are you thinking about?</p>
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-accent">
+              <Icon name="school" size={22} />
+            </span>
+            <p className="mt-3 font-semibold text-foreground">Namaste! What idea are you thinking about?</p>
             <p className="mx-auto mt-1 max-w-md text-sm text-muted">
               A price, an offer, a festival plan, a new product, an Instagram idea… I&apos;ll test it with B-school frameworks and
               we&apos;ll end with steps for this week.
@@ -83,16 +86,18 @@ export function CoachChat({
         {chat.map((m) =>
           m.role === "user" ? (
             <div key={m.id} className="flex justify-end">
-              <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-brand px-4 py-2.5 text-sm text-white">{m.text}</p>
+              <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-foreground px-4 py-2.5 text-sm text-background">{m.text}</p>
             </div>
           ) : (
             <div key={m.id} className="flex gap-2">
-              <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/20">🧑‍🏫</span>
-              <div className="max-w-[90%] space-y-3 rounded-2xl rounded-tl-md border border-line bg-background px-4 py-3 text-sm">
+              <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent" aria-hidden>
+                <Icon name="school" size={16} />
+              </span>
+              <div className="max-w-[90%] space-y-3 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3 text-sm text-ink-2 shadow-card">
                 <div className="space-y-2 whitespace-pre-wrap leading-relaxed">{m.text}</div>
                 {m.nextSteps && m.nextSteps.length > 0 && (
-                  <div className="rounded-xl bg-surface p-3">
-                    <p className="text-xs font-semibold uppercase tracking-wider text-brand">Next steps this week</p>
+                  <div className="rounded-xl bg-surface-2 p-3">
+                    <p className="eyebrow">Next steps this week</p>
                     <ol className="mt-1.5 list-decimal space-y-1 pl-5">
                       {m.nextSteps.map((s, i) => (
                         <li key={i}>{s}</li>
@@ -106,14 +111,14 @@ export function CoachChat({
                       <Link
                         key={id}
                         href={`/school/${id}`}
-                        className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-medium text-brand hover:underline"
+                        className="badge badge-brand hover:underline"
                       >
-                        📖 {titles[id] ?? "Open lesson"}
+                        <Icon name="book" size={11} /> {titles[id] ?? "Open lesson"}
                       </Link>
                     ))}
                   </div>
                 )}
-                {m.by === "mock" && <p className="text-[11px] text-muted">🧪 Sample coach (mock mode)</p>}
+                {m.by === "mock" && <span className="badge badge-outline">Sample coach (mock mode)</span>}
               </div>
             </div>
           ),
@@ -122,13 +127,18 @@ export function CoachChat({
         {pendingText && (
           <>
             <div className="flex justify-end">
-              <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-brand/80 px-4 py-2.5 text-sm text-white">
+              <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-foreground/80 px-4 py-2.5 text-sm text-background">
                 {pendingText}
               </p>
             </div>
             <div className="flex gap-2">
-              <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/20">🧑‍🏫</span>
-              <p className="rounded-2xl rounded-tl-md border border-line bg-background px-4 py-3 text-sm text-muted">Thinking…</p>
+              <span className="mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent" aria-hidden>
+                <Icon name="school" size={16} />
+              </span>
+              <p className="flex items-center gap-2 rounded-2xl rounded-tl-md border border-line bg-surface px-4 py-3 text-sm text-muted">
+                <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-current border-t-transparent opacity-70" />
+                Thinking…
+              </p>
             </div>
           </>
         )}
@@ -136,13 +146,13 @@ export function CoachChat({
 
       <div className="border-t border-line p-3">
         {chat.length === 0 && (
-          <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+          <div className="no-scrollbar mb-3 flex gap-2 overflow-x-auto pb-1">
             {starters.map((s) => (
               <button
                 key={s}
                 type="button"
                 onClick={() => (s.endsWith("…") ? setDraft(s.replace("…", "")) : send(s))}
-                className="shrink-0 rounded-full border border-line bg-surface px-3 py-1.5 text-xs hover:border-brand hover:bg-brand-soft"
+                className="shrink-0 rounded-full border border-line-strong bg-surface px-3 py-1.5 text-xs text-ink-2 transition-colors hover:border-brand hover:text-brand"
               >
                 {s}
               </button>
@@ -172,18 +182,24 @@ export function CoachChat({
             aria-label="Message the Marketing Coach"
           />
           <button className="btn btn-primary" disabled={pending || !draft.trim()}>
-            {pending ? "…" : "Send"}
+            {pending ? "…" : (
+              <>
+                Send <Icon name="arrowRight" size={15} />
+              </>
+            )}
           </button>
         </form>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
           <span>
-            🪙 {cost} credit per reply · you have {credits}
+            <span className="tabular">
+              {cost} credit per reply · you have {credits}
+            </span>
             {mode === "mock" && " · mock mode: sample replies, no AI cost"}
           </span>
           {chat.length > 0 && (
             <button
               type="button"
-              className="underline hover:text-brand"
+              className="btn btn-plain btn-sm"
               disabled={pending}
               onClick={() =>
                 start(async () => {
@@ -198,11 +214,11 @@ export function CoachChat({
           )}
         </div>
         {error && (
-          <p className="mt-2 text-sm text-red-700">
+          <p className="mt-2 text-sm text-danger">
             {error}{" "}
             {error.includes("credits") && (
-              <Link href="/credits" className="underline">
-                Get credits →
+              <Link href="/credits" className="link">
+                Get credits
               </Link>
             )}
           </p>

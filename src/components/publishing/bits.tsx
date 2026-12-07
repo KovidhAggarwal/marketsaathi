@@ -1,8 +1,10 @@
 import Link from "next/link";
-import type { Channel, Post, PostStatus } from "@/lib/types/core";
+import type { Post, PostStatus } from "@/lib/types/core";
 import type { AdStatus } from "@/lib/types/publishing";
 import { formatIst } from "@/connectors/ist";
 import { PostPreview } from "./PostPreview";
+import { Icon } from "@/components/ui/Icon";
+import { CHANNEL_ICON, CHANNEL_LABEL } from "./channel-icons";
 
 const POST_BADGE: Record<PostStatus, { label: string; cls: string }> = {
   draft: { label: "Draft", cls: "" },
@@ -21,7 +23,6 @@ const AD_BADGE: Record<AdStatus, { label: string; cls: string }> = {
   rejected: { label: "Not started", cls: "badge-outline" },
 };
 
-const CH: Record<Channel, string> = { instagram: "📸 Instagram", facebook: "👍 Facebook", google: "📍 Google", whatsapp: "💬 WhatsApp" };
 
 export function Badge({ status, ad }: { status: string; ad?: boolean }) {
   const b = ad ? AD_BADGE[status as AdStatus] : POST_BADGE[status as PostStatus];
@@ -84,32 +85,44 @@ export function PostCard({
         </span>
       </div>
       <p className="line-clamp-3 text-sm">{post.caption}</p>
-      {!post.channelPublish && <p className="text-xs text-muted">{post.channels.map((c) => CH[c]).join(" · ")}</p>}
-      {post.origin === "owner" && <p className="text-[11px] text-muted">✍️ Written by you</p>}
+      {!post.channelPublish && (
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+          {post.channels.map((c) => (
+            <span key={c} className="inline-flex items-center gap-1">
+              <Icon name={CHANNEL_ICON[c]} size={13} /> {CHANNEL_LABEL[c]}
+            </span>
+          ))}
+        </p>
+      )}
+      {post.origin === "owner" && (
+        <p className="inline-flex items-center gap-1 text-[11px] text-muted">
+          <Icon name="edit" size={12} /> Written by you
+        </p>
+      )}
       {m && (
-        <dl className="grid grid-cols-5 gap-1 rounded-lg bg-brand-soft/60 p-2 text-center text-xs">
+        <dl className="grid grid-cols-5 gap-1 rounded-lg bg-surface-2 p-2 text-center text-xs">
           {(
             [
               ["Reach", m.reach],
-              ["❤️", m.likes],
-              ["💬", m.comments],
-              ["🔖", m.saves],
-              ["↗️", m.shares],
+              ["Likes", m.likes],
+              ["Comm.", m.comments],
+              ["Saves", m.saves],
+              ["Shares", m.shares],
             ] as const
           ).map(([k, v]) => (
             <div key={k}>
               <dt className="text-muted">{k}</dt>
-              <dd className="font-semibold">{v.toLocaleString("en-IN")}</dd>
+              <dd className="tabular font-semibold text-foreground">{v.toLocaleString("en-IN")}</dd>
             </div>
           ))}
         </dl>
       )}
       {post.status === "awaiting_approval" && (
-        <Link href="/approvals" className="text-sm font-semibold text-brand underline">
-          Approve or change →
+        <Link href="/approvals" className="link inline-flex items-center gap-1 text-sm">
+          Approve or change <Icon name="arrowRight" size={14} />
         </Link>
       )}
-      {note && <p className="rounded-lg bg-accent/10 p-2 text-xs">You asked: &ldquo;{note}&rdquo;</p>}
+      {note && <p className="rounded-lg bg-accent-soft p-2 text-xs text-ink-2">You asked: &ldquo;{note}&rdquo;</p>}
       {children}
     </article>
   );

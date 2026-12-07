@@ -1,15 +1,15 @@
 import type { ActionResult } from "@/app/actions";
 import type { Channel, ChannelPublishStatus, Post } from "@/lib/types/core";
 import { ActionButton } from "@/components/ActionButton";
-
-const LABEL: Record<Channel, string> = { instagram: "📸 Instagram", facebook: "👍 Facebook", google: "📍 Google", whatsapp: "💬 WhatsApp" };
+import { Icon } from "@/components/ui/Icon";
+import { CHANNEL_ICON, CHANNEL_LABEL } from "./channel-icons";
 
 const STATUS: Record<ChannelPublishStatus, { label: string; cls: string }> = {
-  scheduled: { label: "Scheduled", cls: "bg-brand-soft text-brand" },
-  queued: { label: "Posting…", cls: "bg-accent/20 text-foreground" },
-  retrying: { label: "Retrying", cls: "bg-accent/30 text-foreground" },
-  posted: { label: "Posted", cls: "bg-ok/15 text-ok" },
-  failed: { label: "Failed", cls: "bg-red-100 text-red-700" },
+  scheduled: { label: "Scheduled", cls: "badge-brand" },
+  queued: { label: "Posting…", cls: "badge-warn" },
+  retrying: { label: "Retrying", cls: "badge-warn" },
+  posted: { label: "Posted", cls: "badge-ok" },
+  failed: { label: "Failed", cls: "badge-danger" },
 };
 
 export const hasPendingChannels = (posts: Post[]) =>
@@ -21,22 +21,24 @@ export function ChannelStatuses({ post, retry }: { post: Post; retry?: (postId: 
   const entries = ORDER.filter((c) => post.channelPublish?.[c]).map((c) => [c, post.channelPublish![c]] as const);
   if (!entries.length) return null;
   return (
-    <ul className="space-y-1 rounded-lg border border-line p-2 text-xs" aria-label="Status on each channel">
+    <ul className="space-y-1.5 rounded-lg bg-surface-2/60 p-2.5 text-xs" aria-label="Status on each channel">
       {entries.map(([c, st]) => {
         if (!st) return null;
         const b = STATUS[st.status];
         return (
           <li key={c} data-channel={c} data-status={st.status} className="flex flex-wrap items-center justify-between gap-1">
-            <span className="font-medium">{LABEL[c]}</span>
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink-2">
+              <Icon name={CHANNEL_ICON[c]} size={13} className="text-subtle" /> {CHANNEL_LABEL[c]}
+            </span>
             <span className="flex items-center gap-2">
               {st.status === "posted" && c === "whatsapp" && st.sent !== undefined && <span className="text-muted">{st.sent} sent</span>}
-              {st.attempts && st.attempts > 1 && st.status !== "posted" ? <span className="text-muted">try {st.attempts}</span> : null}
-              <span className={`whitespace-nowrap rounded-full px-2 py-0.5 font-semibold ${b.cls}`}>{b.label}</span>
+              {st.attempts && st.attempts > 1 && st.status !== "posted" ? <span className="tabular text-muted">try {st.attempts}</span> : null}
+              <span className={`badge ${b.cls}`}>{b.label}</span>
             </span>
-            {st.error && st.status !== "posted" && <p className="w-full text-red-700">{st.error}</p>}
+            {st.error && st.status !== "posted" && <p className="w-full text-danger">{st.error}</p>}
             {st.status === "failed" && retry && (
               <ActionButton action={retry.bind(null, post.id, c)} variant="ghost" pendingText="Queueing…" className="w-full">
-                Retry {LABEL[c].split(" ")[1]}
+                Retry {CHANNEL_LABEL[c]}
               </ActionButton>
             )}
           </li>

@@ -18,12 +18,13 @@ import {
   type MediaInfo,
 } from "@/lib/publishing/composer-rules";
 import { submitCompose } from "@/app/(app)/publishing/compose/actions";
+import { Icon } from "@/components/ui/Icon";
+import { CHANNEL_ICON } from "../channel-icons";
 
 export type ComposerMedia = MediaInfo & { label: string };
 type Suggestion = { caption: string; hashtags: string[]; from: string };
 type When = "now" | "schedule" | "best";
 
-const ICON: Record<ComposeChannel, string> = { facebook: "👍", instagram: "📸", google: "📍", whatsapp: "💬" };
 const isVideo = (m: MediaInfo) => m.mimeType.startsWith("video/") || m.kind === "clip" || m.kind === "reel_out";
 const parseTags = (s: string) =>
   s
@@ -109,8 +110,8 @@ export function Composer(props: {
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       {/* ------------------------------------------------ write */}
       <section className="space-y-5">
-        <fieldset className="card space-y-3 p-4">
-          <legend className="px-1 font-semibold">1. What kind of post?</legend>
+        <fieldset className="card space-y-3 p-4 sm:p-5">
+          <legend className="px-1 text-[15px] font-semibold tracking-[-0.01em]">1. What kind of post?</legend>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Post type">
             {COMPOSE_KINDS.map((k) => (
               <button
@@ -129,8 +130,8 @@ export function Composer(props: {
             {kind === "carousel" ? "Pick 2 to 10, in the order they should appear." : kind === "reel" ? "Pick one video. Tall (9:16) works best." : kind === "story" ? "One photo or video. Stories disappear after 24 hours." : "Pick one photo."}
           </p>
           {props.media.length === 0 ? (
-            <p className="rounded-lg bg-accent/10 p-3 text-sm">
-              No photos or videos yet. Upload some on the <a href="/content" className="font-semibold underline">Content</a> page first.
+            <p className="rounded-lg bg-accent-soft p-3 text-sm text-ink-2">
+              No photos or videos yet. Upload some on the <a href="/content" className="link">Content</a> page first.
             </p>
           ) : (
             <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-label="Your photos and videos">
@@ -151,10 +152,10 @@ export function Composer(props: {
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={`/api/media/${m.id}`} alt="" className="h-full w-full object-cover" />
                       )}
-                      {isVideo(m) && <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[10px] text-white">▶ video</span>}
+                      {isVideo(m) && <span className="absolute left-1 top-1 inline-flex items-center gap-0.5 rounded bg-foreground/70 px-1 text-[10px] text-white"><Icon name="play" size={9} /> video</span>}
                       {i >= 0 && (
                         <span className="absolute right-1 top-1 grid h-5 w-5 place-items-center rounded-full bg-brand text-[11px] font-bold text-white">
-                          {single ? "✓" : i + 1}
+                          {single ? <Icon name="check" size={12} strokeWidth={2.5} /> : i + 1}
                         </span>
                       )}
                     </button>
@@ -165,15 +166,15 @@ export function Composer(props: {
           )}
         </fieldset>
 
-        <fieldset className="card space-y-3 p-4">
-          <legend className="px-1 font-semibold">2. Caption</legend>
+        <fieldset className="card space-y-3 p-4 sm:p-5">
+          <legend className="px-1 text-[15px] font-semibold tracking-[-0.01em]">2. Caption</legend>
           {props.suggestions.length > 0 && (
             <div className="space-y-1">
               <p className="text-xs text-muted">Your agent&apos;s ideas (tap to use):</p>
               <div className="flex flex-wrap gap-2">
                 {props.suggestions.map((s) => (
-                  <button key={s.caption} type="button" onClick={() => applySuggestion(s)} className="max-w-full rounded-full border border-line px-3 py-1 text-left text-xs hover:border-brand" title={s.from}>
-                    <span className="line-clamp-1">💡 {s.caption.split("\n")[0]}</span>
+                  <button key={s.caption} type="button" onClick={() => applySuggestion(s)} className="max-w-full rounded-full border border-line-strong bg-surface px-3 py-1 text-left text-xs text-ink-2 transition-colors hover:border-brand hover:text-brand" title={s.from}>
+                    <span className="line-clamp-1 inline-flex items-center gap-1"><Icon name="bulb" size={12} className="shrink-0" /> {s.caption.split("\n")[0]}</span>
                   </button>
                 ))}
               </div>
@@ -199,20 +200,20 @@ export function Composer(props: {
           <p className="text-xs text-muted">Each channel gets its own version on the right (Instagram keeps the hashtags, Facebook gets a shorter one, Google drops them). You can edit any of them.</p>
         </fieldset>
 
-        <fieldset className="card space-y-3 p-4">
-          <legend className="px-1 font-semibold">3. Where should it go?</legend>
+        <fieldset className="card space-y-3 p-4 sm:p-5">
+          <legend className="px-1 text-[15px] font-semibold tracking-[-0.01em]">3. Where should it go?</legend>
           <ul className="space-y-2">
             {COMPOSE_CHANNELS.map((c) => {
               const can = channelSupports(c, kind);
               return (
                 <li key={c}>
-                  <label className={`flex items-start gap-3 rounded-lg border p-3 ${channels.includes(c) ? "border-brand bg-brand-soft/40" : "border-line"} ${can ? "" : "opacity-50"}`}>
-                    <input type="checkbox" checked={channels.includes(c)} onChange={() => toggleChannel(c)} disabled={!can} className="mt-1" aria-label={CHANNEL_NAME[c]} />
+                  <label className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition-colors ${channels.includes(c) ? "border-brand bg-brand-soft/50" : "border-line hover:border-line-strong"} ${can ? "" : "cursor-not-allowed opacity-50"}`}>
+                    <input type="checkbox" checked={channels.includes(c)} onChange={() => toggleChannel(c)} disabled={!can} className="mt-1 accent-[var(--brand)]" aria-label={CHANNEL_NAME[c]} />
                     <span className="text-sm">
-                      <b>
-                        {ICON[c]} {CHANNEL_NAME[c]}
+                      <b className="inline-flex items-center gap-1.5 text-foreground">
+                        <Icon name={CHANNEL_ICON[c]} size={15} /> {CHANNEL_NAME[c]}
                       </b>
-                      {!props.connected[c] && <span className="ml-2 rounded bg-line/60 px-1.5 text-[10px] text-muted">practice</span>}
+                      {!props.connected[c] && <span className="badge badge-outline ml-2">practice</span>}
                       <span className="block text-xs text-muted">
                         {c === "instagram" && `Goes out as a ${kind === "reel" ? "Reel" : kind === "story" ? "story" : kind === "carousel" ? "carousel" : "feed post"}.`}
                         {c === "facebook" && "Your business Page (not a personal profile)."}
@@ -227,8 +228,8 @@ export function Composer(props: {
           </ul>
         </fieldset>
 
-        <fieldset className="card space-y-3 p-4">
-          <legend className="px-1 font-semibold">4. When?</legend>
+        <fieldset className="card space-y-3 p-4 sm:p-5">
+          <legend className="px-1 text-[15px] font-semibold tracking-[-0.01em]">4. When?</legend>
           <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="When to post">
             {(
               [
@@ -254,8 +255,8 @@ export function Composer(props: {
 
       {/* ------------------------------------------------ preview */}
       <section className="space-y-4" aria-label="Preview on each channel">
-        <h2 className="text-lg font-semibold">Preview on each channel</h2>
-        {channels.length === 0 && <p className="card p-4 text-sm text-muted">Tick at least one place to post.</p>}
+        <h2 className="text-base font-semibold tracking-[-0.01em]">Preview on each channel</h2>
+        {channels.length === 0 && <p className="card-quiet p-4 text-sm text-muted">Tick at least one place to post.</p>}
         {channels.map((c) => (
           <ChannelPreview
             key={c}
@@ -269,13 +270,13 @@ export function Composer(props: {
             onReset={() => setEdits((e) => ({ ...e, [c]: undefined }))}
           />
         ))}
-        <div className="card sticky bottom-3 space-y-2 p-4">
+        <div className="card sticky bottom-20 space-y-2 p-4 shadow-pop md:bottom-3">
           {error && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-danger">
               {error}
             </p>
           )}
-          <button type="button" onClick={submit} disabled={blocked || pending} className="btn btn-primary w-full text-base">
+          <button type="button" onClick={submit} disabled={blocked || pending} className="btn btn-primary btn-lg w-full">
             {pending ? "Saving…" : button}
           </button>
           <p className="text-xs text-muted">
@@ -303,18 +304,18 @@ function ChannelPreview(p: {
   const aspect = tall ? "aspect-[9/16] max-h-80" : p.channel === "instagram" ? "aspect-[4/5] max-h-80" : "aspect-video";
   const limit = { instagram: 2200, facebook: 63206, google: 1500, whatsapp: 1024 }[p.channel];
   return (
-    <article className="card space-y-3 p-4" data-preview={p.channel}>
+    <article className="card space-y-3 p-4 sm:p-5" data-preview={p.channel}>
       <header className="flex items-center justify-between">
-        <h3 className="font-semibold">
-          {ICON[p.channel]} {CHANNEL_NAME[p.channel]}
+        <h3 className="inline-flex items-center gap-1.5 font-semibold">
+          <Icon name={CHANNEL_ICON[p.channel]} size={16} className="text-subtle" /> {CHANNEL_NAME[p.channel]}
           {p.channel === "instagram" && <span className="ml-1 text-xs font-normal text-muted">· {p.kind === "reel" ? "Reel" : p.kind === "story" ? "Story" : p.kind === "carousel" ? "Carousel" : "Feed"}</span>}
         </h3>
-        <span className="text-xs text-muted">
+        <span className="tabular text-xs text-muted">
           {p.caption.length.toLocaleString("en-IN")} / {limit.toLocaleString("en-IN")}
         </span>
       </header>
-      <div className={`${p.channel === "whatsapp" ? "rounded-xl bg-[#e7ffdb] p-2" : ""}`}>
-        <div className={`${aspect} mx-auto w-full overflow-hidden rounded-lg bg-line/40`}>
+      <div className={`${p.channel === "whatsapp" ? "rounded-xl bg-ok-soft p-2" : ""}`}>
+        <div className={`${aspect} mx-auto w-full overflow-hidden rounded-lg bg-surface-2`}>
           {first ? (
             isVideo(first) ? (
               <video src={`/api/media/${first.id}`} muted preload="metadata" className="h-full w-full object-cover" />
@@ -323,7 +324,7 @@ function ChannelPreview(p: {
               <img src={`/api/media/${first.id}`} alt="" className="h-full w-full object-cover" />
             )
           ) : (
-            <div className="grid h-full place-items-center text-3xl text-muted">{ICON[p.channel]}</div>
+            <div className="grid h-full place-items-center text-subtle"><Icon name={CHANNEL_ICON[p.channel]} size={28} /></div>
           )}
         </div>
         {p.media.length > 1 && <p className="mt-1 text-center text-xs text-muted">1 of {p.media.length} · swipe</p>}
@@ -333,15 +334,15 @@ function ChannelPreview(p: {
         <textarea value={p.caption} onChange={(e) => p.onEdit(e.target.value)} rows={4} className="input mt-1 w-full text-sm" />
       </label>
       {p.edited && (
-        <button type="button" onClick={p.onReset} className="text-xs text-muted underline">
+        <button type="button" onClick={p.onReset} className="link text-xs">
           Use the suggested version again
         </button>
       )}
       <ul className="space-y-1 text-xs">
         {p.checks.map((c) => (
-          <li key={c.text} className={c.level === "error" ? "text-red-700" : c.level === "warn" ? "text-foreground" : "text-ok"}>
-            {c.level === "error" ? "⛔ " : c.level === "warn" ? "⚠️ " : "✅ "}
-            {c.text}
+          <li key={c.text} className={`flex items-start gap-1.5 ${c.level === "error" ? "text-danger" : c.level === "warn" ? "text-accent" : "text-ok"}`}>
+            <Icon name={c.level === "error" ? "x" : c.level === "warn" ? "alert" : "check"} size={13} className="mt-px shrink-0" />
+            <span className={c.level === "warn" ? "text-ink-2" : ""}>{c.text}</span>
           </li>
         ))}
       </ul>
