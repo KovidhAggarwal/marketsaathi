@@ -103,15 +103,18 @@ export function PostCard({
         <dl className="grid grid-cols-5 gap-1 rounded-lg bg-surface-2 p-2 text-center text-xs">
           {(
             [
-              ["Reach", m.reach],
-              ["Likes", m.likes],
-              ["Comm.", m.comments],
-              ["Saves", m.saves],
-              ["Shares", m.shares],
+              ["Reach", "eye", m.reach],
+              ["Likes", "heart", m.likes],
+              ["Comments", "chat", m.comments],
+              ["Saves", "flag", m.saves],
+              ["Shares", "arrowUpRight", m.shares],
             ] as const
-          ).map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-muted">{k}</dt>
+          ).map(([k, icon, v]) => (
+            <div key={k} title={k}>
+              <dt className="flex justify-center text-subtle">
+                <Icon name={icon} size={13} aria-hidden />
+                <span className="sr-only">{k}</span>
+              </dt>
               <dd className="tabular font-semibold text-foreground">{v.toLocaleString("en-IN")}</dd>
             </div>
           ))}

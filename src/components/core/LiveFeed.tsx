@@ -195,8 +195,9 @@ function ActivityTimeline({ events }: { events: ActivityEvent[] }) {
   }
   return (
     <div className="space-y-5">
-      {groups.map((g) => (
-        <div key={g.day}>
+      {/* Demo fast-forward interleaves agent dates with real-time events, so a day can appear twice. */}
+      {groups.map((g, i) => (
+        <div key={`${g.day}-${i}`}>
           <p className="eyebrow mb-2 px-1">{g.day}</p>
           <ul className="card divide-y divide-line overflow-hidden">
             {g.items.map((e) => (

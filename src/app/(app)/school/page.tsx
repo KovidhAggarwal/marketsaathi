@@ -25,8 +25,8 @@ export default async function SchoolPage() {
         description="The big ideas taught at IIM, Harvard, Wharton and MIT, rewritten in simple words for your shop. Each lesson has a real Indian example, a “do this week” task and a quick quiz. Free."
       />
 
-      <section className="card flex flex-col gap-5 p-5 sm:p-6 md:flex-row md:items-center md:justify-between">
-        <div className="min-w-0 flex-1">
+      <section className="card flex flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
+        <div className="min-w-0 flex-1 xl:max-w-xs">
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="font-semibold text-foreground">
               <span className="tabular">{done}</span> of <span className="tabular">{LESSONS.length}</span> lessons done
